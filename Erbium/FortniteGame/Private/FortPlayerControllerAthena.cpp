@@ -2253,7 +2253,7 @@ void AFortPlayerControllerAthena::ServerEditBuildingActor(UObject* Context, FFra
     Stack.StepCompiledIn(&bMirrored);
     Stack.IncrementCode();
     auto PlayerController = (AFortPlayerControllerAthena*)Context;
-    if (!ReplaceBuildingActor_ && VersionInfo.FortniteVersion >= 33)
+    if ((!ReplaceBuildingActor_ || Offsets::FortniteCL == 38324112) && VersionInfo.FortniteVersion >= 33)
     {
         if (!PlayerController || !Building || !NewClass || !Building->IsA<ABuildingSMActor>() || (Building->EditingPlayer && Building->EditingPlayer != PlayerController->PlayerState) || Building->bDestroyed)
         {
@@ -4793,6 +4793,7 @@ void AFortPlayerControllerAthena::ServerSetMultiProductCosmeticLoadout_(UObject*
                                    : Offsets::FortniteCL == 37324991 ? 0x9001310
                                    : Offsets::FortniteCL == 37770125 ? 0x94729e8
                                    : Offsets::FortniteCL == 38202817 ? 0x9672f80
+                                   : Offsets::FortniteCL == 38324112 ? 0x998075c
                                    : Offsets::FortniteCL == 39768313 ? 0xc1629c8
                                    : Offsets::FortniteCL == 41753727 ? 0xd0f234c
                                                                      : 0;
@@ -6151,6 +6152,8 @@ void AFortPlayerControllerAthena::PostLoadHook()
     ReplaceBuildingActor_ = FindReplaceBuildingActor(); // pre-cache building offsets
     RemoveFromAlivePlayers_ = FindRemoveFromAlivePlayers();
     GiveAbilityAndActivateOnce = FindGiveAbilityAndActivateOnce();
+    if (!GiveAbilityAndActivateOnce && Offsets::FortniteCL == 38324112)
+        GiveAbilityAndActivateOnce = Memcury::PE::GetModuleBase() + 0x805A6D0;
     if (!GiveAbilityAndActivateOnce && Offsets::FortniteCL == 39768313)
         GiveAbilityAndActivateOnce = Memcury::PE::GetModuleBase() + 0xA57A5CC;
     if (!GiveAbilityAndActivateOnce && Offsets::FortniteCL == 41753727)
@@ -6294,6 +6297,8 @@ void AFortPlayerControllerAthena::PostLoadHook()
             ProfileLoadoutOverwrite = 0x947710c;
         else if (Offsets::FortniteCL == 38202817)
             ProfileLoadoutOverwrite = 0x96774b4;
+        else if (Offsets::FortniteCL == 38324112)
+            ProfileLoadoutOverwrite = 0x9983c5c;
         else if (Offsets::FortniteCL == 39768313)
             ProfileLoadoutOverwrite = 0xc166c80;
         else if (Offsets::FortniteCL == 41588354)

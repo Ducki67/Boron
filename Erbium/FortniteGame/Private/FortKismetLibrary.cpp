@@ -239,6 +239,12 @@ void UFortKismetLibrary::PickLootDrops(UObject* Object, FFrame& Stack, bool* Ret
 
     TArray<FFortItemEntry*> LootDrops{};
 
+    if (wcsstr(FConfig::Playlist, L"/FigmentPlaylists/") && strstr(TierGroupName.ToString().c_str(), "WadStash"))
+    {
+        *Ret = false;
+        return;
+    }
+
     UFortLootPackage::ChooseLootForContainer(LootDrops, TierGroupName, ForcedLootTier, WorldLevel);
 
     for (auto& LootDrop : LootDrops)
@@ -477,8 +483,8 @@ void UFortKismetLibrary::PostLoadHook()
     }
     else
     {
-        uint64 SetIsDoorOpenRva = Offsets::FortniteCL == 37770125 ? 0x935F1C4 : Offsets::FortniteCL == 38202817 ? 0x955C49C : Offsets::FortniteCL == 39768313 ? 0xC032188 : Offsets::FortniteCL == 41753727 ? 0xCF8825C : Offsets::FortniteCL == 41588354 ? 0xC62CE48 : 0;
-        uint64 OpenActorRva = Offsets::FortniteCL == 37770125 ? 0x8C59700 : Offsets::FortniteCL == 38202817 ? 0x8E47384 : Offsets::FortniteCL == 39768313 ? 0xB7F1BAC : Offsets::FortniteCL == 41753727 ? 0xC767B58 : Offsets::FortniteCL == 41588354 ? 0xBDDECB8 : 0;
+        uint64 SetIsDoorOpenRva = Offsets::FortniteCL == 37770125 ? 0x935F1C4 : Offsets::FortniteCL == 38202817 ? 0x955C49C : Offsets::FortniteCL == 38324112 ? 0x987CAE8 : Offsets::FortniteCL == 39768313 ? 0xC032188 : Offsets::FortniteCL == 41753727 ? 0xCF8825C : Offsets::FortniteCL == 41588354 ? 0xC62CE48 : 0;
+        uint64 OpenActorRva = Offsets::FortniteCL == 37770125 ? 0x8C59700 : Offsets::FortniteCL == 38202817 ? 0x8E47384 : Offsets::FortniteCL == 38324112 ? 0x91135DC : Offsets::FortniteCL == 39768313 ? 0xB7F1BAC : Offsets::FortniteCL == 41753727 ? 0xC767B58 : Offsets::FortniteCL == 41588354 ? 0xBDDECB8 : 0;
 
         if (SetIsDoorOpenRva && OpenActorRva)
         {

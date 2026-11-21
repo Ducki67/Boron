@@ -392,6 +392,12 @@ namespace SDK
                 return (const UField*)((Stored >> 47) == 0 ? Stored : DecryptFieldPtr3(Stored));
             }
 
+            if (Offsets::FortniteCL == 38324112)
+            {
+                auto Stored = *(const uint64_t*)((const uint8_t*)this + 0x28);
+                return (const UField*)((Stored == 0 || (Stored & 0x1FFFF000000ull) != 0) ? Stored : (uint64_t)ReadFieldPtr(this, 0x28));
+            }
+
             return (const UField*)ReadFieldPtr(this, 0x28);
         }
 
@@ -463,6 +469,12 @@ namespace SDK
                         }
                     }
                 }
+            }
+
+            if (Offsets::FortniteCL == 38324112)
+            {
+                auto Stored = *(const uint64_t*)((const uint8_t*)this + Offsets::Children);
+                return (const UField*)((Stored == 0 || (Stored & 0x1FFFF000000ull) != 0) ? Stored : (uint64_t)ReadFieldPtr(this, Offsets::Children));
             }
 
             return GetFromOffset<UField*>(this, Offsets::Children);

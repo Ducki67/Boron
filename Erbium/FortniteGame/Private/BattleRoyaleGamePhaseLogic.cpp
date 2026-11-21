@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "../Public/BattleRoyaleGamePhaseLogic.h"
+#include "../Public/FortKismetLibrary.h"
 #include "../../Erbium/Public/Configuration.h"
 #include "../../Erbium/Public/GUI.h"
 #include "../../Erbium/Public/ZonePlanner.h"
@@ -143,6 +144,100 @@ AFortSafeZoneIndicator* UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Setu
     return this->SafeZoneIndicator;
 }
 
+static bool g_ArenaInjected = false;
+
+static void TickDemonArenaVortex()
+{
+    if (Offsets::FortniteCL != 38324112 || !g_ArenaInjected)
+        return;
+
+    static double Last = 0;
+    auto Now = UGameplayStatics::GetTimeSeconds(UWorld::GetWorld());
+    if (Now - Last < 0.2)
+        return;
+    Last = Now;
+
+    static UClass* GAClass = nullptr;
+    static UClass* GEClass = nullptr;
+    if (!GAClass)
+        GAClass = (UClass*)FindObject<UClass>(L"/DemonArenaGameplay/Gameplay/GameplayEffects/GA_InVortex.GA_InVortex_C");
+    if (!GEClass)
+        GEClass = (UClass*)FindObject<UClass>(L"/DemonArenaGameplay/Gameplay/GameplayEffects/GE_BlockVortex.GE_BlockVortex_C");
+    if (!GAClass || !GEClass)
+        return;
+
+    for (int i = 0; i < TUObjectArray::Num(); i++)
+    {
+        auto Ability = (UObject*)TUObjectArray::GetObjectByIndex(i);
+        if (!Ability || !Ability->Class || Ability->IsDefaultObject() || !Ability->IsA(GAClass))
+            continue;
+
+        static int ActiveOff = Ability->GetOffset("bIsActive");
+        if (!*((uint8_t*)Ability + ActiveOff))
+            continue;
+
+        static auto AvatarFn = Ability->GetFunction("GetAvatarActorFromActorInfo");
+        static auto CancelFn = Ability->GetFunction("K2_CancelAbility");
+        if (!AvatarFn || !CancelFn)
+            return;
+
+        AActor* Avatar = nullptr;
+        Ability->ProcessEvent(AvatarFn, &Avatar);
+        auto Pawn = (AFortPlayerPawnAthena*)Avatar;
+        if (!Pawn || !Pawn->AbilitySystemComponent)
+            continue;
+
+        auto ASC = Pawn->AbilitySystemComponent;
+        static auto CountFn = ASC->GetFunction("GetGameplayEffectCount");
+        if (!CountFn)
+            return;
+        struct { UClass* GE; UObject* Instigator; bool bEnforce; uint8_t Pad[3]; int32_t Ret; } Params{ GEClass, nullptr, true, {}, 0 };
+        ASC->ProcessEvent(CountFn, &Params);
+        if (Params.Ret <= 0)
+            continue;
+
+        Ability->ProcessEvent(CancelFn, nullptr);
+    }
+}
+
+static void TickLevelInjectionManagers(int SafeZonePhase, const FVector& ZoneCenter)
+{
+    if (Offsets::FortniteCL != 38324112)
+        return;
+
+    static auto ManagerClass = FindClass("FortLevelInjectionManager");
+    static bool bArenaRequested = false;
+    auto Base = Memcury::PE::GetModuleBase();
+
+    for (int i = 0; ManagerClass && i < TUObjectArray::Num(); i++)
+    {
+        auto Object = (UObject*)TUObjectArray::GetObjectByIndex(i);
+        if (!Object || !Object->Class || Object->IsDefaultObject() || !Object->IsA(ManagerClass))
+            continue;
+
+        auto Raw = (uint8_t*)Object;
+        auto ClassName = Object->Class->Name.ToString();
+        bool bArena = strstr(ClassName.c_str(), "DemonArena") != nullptr;
+        int Injected = *(int32_t*)(Raw + 0xC8);
+
+
+        if (!Raw[0xE2])
+            continue;
+
+        if (bArena && !bArenaRequested && SafeZonePhase >= 4 && Injected == 0 && wcsstr(FConfig::Playlist, L"/BRPlaylists/"))
+        {
+            bArenaRequested = true;
+            FVector Probe = ZoneCenter;
+            Probe.Z = -99999.f;
+            auto Ground = UFortKismetLibrary::FindGroundLocationAt(UWorld::GetWorld(), nullptr, Probe, 200000.f, -200000.f, FName(L"FortDynamicMeshPhysics"));
+            double GroundZ = (Ground.Z > -90000.f ? (double)Ground.Z : 5000.0) + 850.0;
+            alignas(16) double Transform[12] = { 0, 0, 0, 1, (double)ZoneCenter.X, (double)ZoneCenter.Y, GroundZ, 0, 1, 1, 1, 0 };
+            g_ArenaInjected = true;
+            ((void (*)(UObject*, void*))(Base + 0xCB53684))(Object, Transform);
+        }
+    }
+}
+
 void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StartNewSafeZonePhase(int NewSafeZonePhase, bool bInitial)
 {
     float TimeSeconds = (float)UGameplayStatics::GetTimeSeconds(UWorld::GetWorld());
@@ -190,6 +285,7 @@ void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StartNewSafeZonePhase(i
         SafeZoneIndicator->OnRep_CurrentPhase();
 
         SafeZoneIndicator->OnSafeZonePhaseChanged.Process();
+        TickLevelInjectionManagers(NewSafeZonePhase, PhaseInfo.Center);
 
         auto& SafeZoneState = *(uint8_t*)(__int64(&SafeZoneIndicator->FutureReplicator) - 0x4);
         SafeZoneState = 2;
@@ -462,6 +558,7 @@ uint64_t Reset_ = 0;
 uint64_t IsInsideSafeZone = 0;
 void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Tick()
 {
+    TickDemonArenaVortex();
     auto Time = UGameplayStatics::GetTimeSeconds(UWorld::GetWorld());
     static auto GamePhaseOffset = this->GetOffset("GamePhase");
     auto& _GamePhase = *(EAthenaGamePhase*)(__int64(this) + GamePhaseOffset);

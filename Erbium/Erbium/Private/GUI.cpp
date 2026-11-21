@@ -491,6 +491,84 @@ static void Chip(EIcon Icon, const char* Text, ImVec4 Col)
     ImGui::PopFont();
 }
 
+static bool PresetCard(const char* Id, const char* Name, const char* Sub, bool bSelected, bool bLocked, float Width)
+{
+    ImGui::PushFont(g_FontBold, 15.f);
+    float NameH = ImGui::GetTextLineHeight();
+    ImGui::PopFont();
+    ImGui::PushFont(nullptr, 13.f);
+    float SubH = ImGui::GetTextLineHeight();
+    ImGui::PopFont();
+    ImVec2 Size(Width, NameH + SubH + 16 * S);
+    ImVec2 p = ImGui::GetCursorScreenPos();
+    bool bPressed = ImGui::InvisibleButton(Id, Size) && !bLocked;
+    bool bHovered = ImGui::IsItemHovered() && !bLocked;
+    bool bOn = bSelected && !bLocked;
+    float t = Anim(ImGui::GetItemID(), bOn ? 1.f : bHovered ? 0.4f : 0.f, 16.f);
+    auto Dl = ImGui::GetWindowDrawList();
+    ImVec2 q(p.x + Size.x, p.y + Size.y);
+    ImVec4 Base = bLocked ? ImVec4(1, 1, 1, 0.015f) : ImVec4(1, 1, 1, 0.035f);
+    Dl->AddRectFilled(p, q, U32(Mix(Base, Alpha(kRed, 0.20f), t)), 6.f * S);
+    Dl->AddRect(p, q, U32(bOn ? Alpha(kRed, 0.95f) : Mix(ImVec4(1, 1, 1, 0.07f), Alpha(kRed, 0.6f), t)), 6.f * S, 0, 1.2f * S);
+    float R = 7.f * S;
+    ImVec2 C(p.x + 14 * S + R, p.y + Size.y * 0.5f);
+    Dl->AddCircle(C, R, U32(bLocked ? ImVec4(1, 1, 1, 0.15f) : bOn ? kRed : Alpha(kMuted, 0.8f)), 24, 1.6f * S);
+    if (bOn)
+        Dl->AddCircleFilled(C, R * 0.5f, U32(kRed), 24);
+    float tx = C.x + R + 12 * S;
+    float ty = p.y + 8 * S;
+    ImGui::PushClipRect(p, ImVec2(q.x - 6 * S, q.y), true);
+    ImGui::PushFont(g_FontBold, 15.f);
+    Dl->AddText(ImVec2(tx, ty), U32(bLocked ? Alpha(kMuted, 0.55f) : ImVec4(1, 1, 1, 1)), Name);
+    ImGui::PopFont();
+    ImGui::PushFont(nullptr, 13.f);
+    Dl->AddText(ImVec2(tx, ty + NameH), U32(bLocked ? Alpha(kYellow, 0.7f) : kMuted), Sub);
+    ImGui::PopFont();
+    ImGui::PopClipRect();
+    return bPressed;
+}
+
+static void PresetGroupHeader(const char* Text)
+{
+    ImGui::Dummy(ImVec2(0, 2 * S));
+    ImGui::PushFont(g_FontBold, 12.f);
+    ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
+    ImGui::TextUnformatted(Upper(Text).c_str());
+    ImGui::PopStyleColor();
+    ImGui::PopFont();
+}
+
+static bool HasStreamedPak(const wchar_t* Key)
+{
+    static const wchar_t* Keys[8] = {};
+    static bool Found[8] = {};
+    for (int i = 0; i < 8 && Keys[i]; i++)
+        if (!wcscmp(Keys[i], Key))
+            return Found[i];
+    wchar_t Exe[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, Exe, MAX_PATH);
+    std::wstring Dir = Exe;
+    for (int i = 0; i < 3; i++)
+    {
+        auto Cut = Dir.find_last_of(L"\\/");
+        if (Cut != std::wstring::npos)
+            Dir = Dir.substr(0, Cut);
+    }
+    WIN32_FIND_DATAW Fd;
+    HANDLE Find = FindFirstFileW((Dir + L"\\Content\\Paks\\*" + Key + L"*.utoc").c_str(), &Fd);
+    bool bFound = Find != INVALID_HANDLE_VALUE;
+    if (bFound)
+        FindClose(Find);
+    for (int i = 0; i < 8; i++)
+        if (!Keys[i])
+        {
+            Keys[i] = Key;
+            Found[i] = bFound;
+            break;
+        }
+    return bFound;
+}
+
 static bool NavTab(const char* Label, bool bSelected, float Height)
 {
     std::string T = Upper(Label);
@@ -1145,7 +1223,7 @@ static const FMapImage* PickMapImage(const std::string& Terrain, const std::stri
         if (Img.Name == Choice)
             return &Img;
     double V = VersionInfo.FortniteVersion;
-    static const double Supported[] = { 1.72, 1.82, 2.42, 4.5, 14.60, 15.30, 21.40, 31.30, 31.41, 32.00, 32.11, 33.30, 34.30, 34.40 };
+    static const double Supported[] = { 1.72, 1.82, 2.42, 4.5, 14.60, 15.30, 21.40, 31.30, 31.41, 32.00, 32.11, 33.00, 33.30, 34.30, 34.40 };
     if (std::none_of(std::begin(Supported), std::end(Supported), [&](double S) { return fabs(S - V) < 0.001; }))
         return nullptr;
     auto Score = [&](const FMapImage& Img) { return Img.Version <= V + 0.001 ? 1e6 - (V - Img.Version) : -(Img.Version - V); };
@@ -2336,20 +2414,115 @@ void GUI::Init()
         {
         case 0:
         {
-#ifdef MANUAL_SERVER_SETUP  // TODO: we need some palylist options and "custom" one like Reboot ultimate
+#ifdef MANUAL_SERVER_SETUP
             if (!GUI::bServerSetupRequested)
             {
                 PageTitle("Server setup", "Pick a playlist and rules, then start the server");
-                BeginPanel("setupserver", "Main settings", IcoServer);
-                char PlaylistBuf[9999];
-                sprintf_s(PlaylistBuf, "%ls", FConfig::Playlist);
-                ImGui::SetNextItemWidth(-1);
-                if (ImGui::InputTextWithHint("##playlist", "Playlist ID path", PlaylistBuf, 9999))
-                {
-                    swprintf_s(FConfig::Playlist, L"%hs", PlaylistBuf);
-                }
-                Hint("Playlist ID Path");
+                BeginPanel("setupplaylists", "Playlists", IcoPlace);
 
+                struct FPlaylistPreset { const char* Group; const char* Name; const char* Sub; const wchar_t* Path; double MinVer; double MaxVer; const wchar_t* StreamedPak; };
+                static const FPlaylistPreset Presets[] = {
+                    { "Battle Royale", "Battle Royale", "Solo, main island", L"/Game/Athena/Playlists/Playlist_DefaultSolo.Playlist_DefaultSolo", 0, 30.99, nullptr },
+                    { "Battle Royale", "Battle Royale", "Solo, main island", L"/BRPlaylists/Athena/Playlists/Playlist_DefaultSolo.Playlist_DefaultSolo", 31.0, 99, nullptr },
+                    { "Reload", "Reload Venture", "Squads", L"/BlastBerry/Playlists/Playlist_BlastBerrySquad.Playlist_BlastBerrySquad", 30.20, 30.40, nullptr },
+                    { "Reload", "Reload Venture", "Solo", L"/BlastBerry/Playlists/Playlist_SunflowerSolo.Playlist_SunflowerSolo", 31.10, 99, nullptr },
+                    { "Reload", "Reload Oasis", "Solo", L"/BlastBerry/Playlists/Playlist_PunchBerrySolo.Playlist_PunchBerrySolo", 32.0, 99, L"PunchBerry" },
+                    { "Reload", "Slurp Rush", "Solo", L"/BlastBerry/Playlists/Playlist_DashBerrySolo.Playlist_DashBerrySolo", 34.30, 99, L"DashBerry" },
+                    { "Fortnite OG", "Fortnite OG", "Solo", L"/FigmentPlaylists/Playlists/Playlist_FigmentSolo.Playlist_FigmentSolo", 33.0, 99, nullptr },
+                    { "Fortnite OG", "Fortnite OG Ranked", "Solo, ranked", L"/FigmentPlaylists/Playlists/Habanero/Playlist_Habanero_Figment_Solo.Playlist_Habanero_Figment_Solo", 33.0, 99, nullptr },
+                    { "Fortnite OG", "Fortnite OG Tournament", "Solo, tournament", L"/FigmentPlaylists/Playlists/Competitive/Playlist_ShowdownTournament_FigmentSolo.Playlist_ShowdownTournament_FigmentSolo", 33.0, 99, nullptr },
+                    { "Competitive", "Arena", "Solo", L"/Game/Athena/Playlists/Showdown/Playlist_ShowdownAlt_Solo.Playlist_ShowdownAlt_Solo", 8.0, 31.99, nullptr },
+                    { "Competitive", "Arena", "Solo", L"/BRPlaylists/Athena/Playlists/Showdown/Playlist_ShowdownAlt_Solo.Playlist_ShowdownAlt_Solo", 32.0, 99, nullptr },
+                    { "Competitive", "Zero Build Arena", "Solo", L"/BRPlaylists/Athena/Playlists/NoBuildBR/Competitive/Playlist_ShowdownAlt_NoBuildBR_Solo.Playlist_ShowdownAlt_NoBuildBR_Solo", 32.0, 99, nullptr },
+                    { "Competitive", "Ranked BR", "Solo", L"/BRPlaylists/Athena/Playlists/Habanero/Playlist_HabaneroSolo.Playlist_HabaneroSolo", 32.0, 99, nullptr },
+                    { "Limited-time modes", "Bugha's Late Game", "Trios", L"/BlueCheese/Playlists/Playlist_BlueCheese_Trios.Playlist_BlueCheese_Trios", 17.20, 17.20, nullptr },
+                    { "Limited-time modes", "Comeback", "Solo", L"/Rebirth/Playlists/Playlist_Rebirth_Solo.Playlist_Rebirth_Solo", 16.40, 16.40, nullptr },
+                    { "Limited-time modes", "Rags to Riches", "Solo", L"/Titanium/Playlists/Playlist_Titanium_Solo.Playlist_Titanium_Solo", 16.40, 16.40, nullptr },
+                    { "Limited-time modes", "Pickaxe Frenzy", "Solo", L"/Nickel/Playlists/Playlist_Nickel_Evergreen_Solo.Playlist_Nickel_Evergreen_Solo", 16.40, 16.40, nullptr },
+                    { "Limited-time modes", "The Floor is Lava", "Solo", L"/Melt/Playlists/Playlist_Melt_Solo.Playlist_Melt_Solo", 16.40, 16.40, nullptr },
+                    { "Limited-time modes", "Midas' Floor is Lava", "Squads", L"/Melt/Playlists/Playlist_Melt_Squads.Playlist_Melt_Squads", 29.40, 29.40, nullptr },
+                    { "Creative", "Creative", "Creative hub", L"/Game/Athena/Playlists/Creative/Playlist_PlaygroundV2.Playlist_PlaygroundV2", 12.0, 99, nullptr },
+                    { "Creative", "Playground", "Playground", L"/Game/Athena/Playlists/Playground/Playlist_Playground.Playlist_Playground", 0, 30.99, nullptr },
+                };
+                static const char* Groups[] = { "Battle Royale", "Reload", "Fortnite OG", "Competitive", "Limited-time modes", "Creative" };
+
+                static int SelectedPreset = -2;
+                static char CustomPlaylistBuf[9999] = {};
+                auto bPresetFits = [](const FPlaylistPreset& P) { return VersionInfo.FortniteVersion >= P.MinVer - 0.001 && VersionInfo.FortniteVersion <= P.MaxVer + 0.001; };
+                if (SelectedPreset == -2)
+                {
+                    SelectedPreset = -1;
+                    for (int i = 0; i < IM_ARRAYSIZE(Presets); i++)
+                        if (bPresetFits(Presets[i]) && !wcscmp(Presets[i].Path, FConfig::Playlist))
+                            SelectedPreset = i;
+                    sprintf_s(CustomPlaylistBuf, "%ls", FConfig::Playlist);
+                }
+
+                bool bSelectedLocked = false;
+                int Cols = 1;
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10 * S, 6 * S));
+                ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0.18f));
+                ImGui::BeginChild("##playlistscroll", ImVec2(0, 340 * S), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding);
+                ImGui::PopStyleColor();
+                ImGui::PopStyleVar();
+                ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0, 3 * S));
+                for (auto Group : Groups)
+                {
+                    int Count = 0;
+                    for (auto& P : Presets)
+                        if (!strcmp(P.Group, Group) && bPresetFits(P))
+                            Count++;
+                    if (!Count)
+                        continue;
+                    PresetGroupHeader(Group);
+                    if (ImGui::BeginTable(Group, Cols, ImGuiTableFlags_SizingStretchSame))
+                    {
+                        for (int i = 0; i < IM_ARRAYSIZE(Presets); i++)
+                        {
+                            auto& P = Presets[i];
+                            if (strcmp(P.Group, Group) || !bPresetFits(P))
+                                continue;
+                            bool bLocked = P.StreamedPak && !HasStreamedPak(P.StreamedPak);
+                            if (bLocked && SelectedPreset == i)
+                                bSelectedLocked = true;
+                            ImGui::TableNextColumn();
+                            ImGui::PushID(i);
+                            if (PresetCard("##card", P.Name, bLocked ? "Streamed Asset pak required" : P.Sub, SelectedPreset == i, bLocked, ImGui::GetContentRegionAvail().x))
+                            {
+                                SelectedPreset = i;
+                                wcscpy_s(FConfig::Playlist, P.Path);
+                            }
+                            if (bLocked)
+                                Hint("Put this map's streamed PakChunk files in FortniteGame/Content/Paks");
+                            ImGui::PopID();
+                        }
+                        ImGui::EndTable();
+                    }
+                }
+                PresetGroupHeader("Other");
+                if (ImGui::BeginTable("##custom", Cols, ImGuiTableFlags_SizingStretchSame))
+                {
+                    ImGui::TableNextColumn();
+                    if (PresetCard("##customcard", "Custom", "Any playlist path", SelectedPreset == -1, false, ImGui::GetContentRegionAvail().x))
+                    {
+                        SelectedPreset = -1;
+                        swprintf_s(FConfig::Playlist, L"%hs", CustomPlaylistBuf);
+                    }
+                    ImGui::EndTable();
+                }
+                ImGui::PopStyleVar();
+                ImGui::EndChild();
+
+                if (SelectedPreset == -1)
+                {
+                    ImGui::SetNextItemWidth(-1);
+                    if (ImGui::InputTextWithHint("##playlist", "Playlist ID path", CustomPlaylistBuf, 9999))
+                        swprintf_s(FConfig::Playlist, L"%hs", CustomPlaylistBuf);
+                    Hint("Playlist ID Path");
+                }
+                EndPanel();
+
+                BeginPanel("setupserver", "Main settings", IcoServer);
                 Toggle("Force Respawns", &GameRuleConfig::bForceRespawns, "Requires the client dll!");
                 if (GameRuleConfig::bForceRespawns)
                 {
@@ -2376,8 +2549,15 @@ void GUI::Init()
                 Hint("Custom Map Definition");
 
                 ImGui::Dummy(ImVec2(0, 4 * S));
-                if (SkewButton("##setup", "Setup server", ImVec2(260 * S, 52 * S), kYellow, kInk, IcoServer))
+                if (bSelectedLocked)
+                    ImGui::BeginDisabled();
+                if (SkewButton("##setup", "Setup server", ImVec2(260 * S, 52 * S), bSelectedLocked ? kMuted : kYellow, kInk, IcoServer))
                     GUI::bServerSetupRequested = true;
+                if (bSelectedLocked)
+                {
+                    ImGui::EndDisabled();
+                    ImGui::TextDisabled("This playlist needs its streamed asset pak.");
+                }
                 EndPanel();
             }
 #endif

@@ -71,6 +71,17 @@ static void SetupConsoleTee()
     }, ctx, 0, nullptr);
 }
 
+static uint64_t (*SetHeroLoadoutWeakOG)(void*, void*) = nullptr;
+static uint64_t SetHeroLoadoutWeak(void* Component, void* Object)
+{
+    if (!Object)
+        return 0;
+    auto Item = TUObjectArray::GetItemByIndex(((UObject*)Object)->Index);
+    if (!Item || (Item->GetItemFlags() & 0x10200000))
+        return 0;
+    return SetHeroLoadoutWeakOG(Component, Object);
+}
+
 void Main()
 {
     if constexpr (!FConfig::bGUI)
@@ -393,6 +404,16 @@ void Main()
         printf("[Boron][3211] applied Remix 32.11 crash patches\n");
     }
 
+    if (Offsets::FortniteCL == 38324112)
+    {
+        auto Base = Memcury::PE::GetModuleBase();
+        Hooking::Patch<uint8_t>(Base + 0x442A8F8, 0xC3);
+        Hooking::Patch<uint8_t>(Base + 0x442A884, 0xC3);
+        Hooking::Patch<uint8_t>(Base + 0x54B31F0, 0xC3);
+        Hooking::Patch<uint8_t>(Base + 0x31A0C7A, 0xEB);
+        Hooking::Hook(Base + 0x2DD27A8, SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
+    }
+
     if (Offsets::FortniteCL == 39768313)
     {
         auto Base = Memcury::PE::GetModuleBase();
@@ -466,6 +487,11 @@ void Main()
         GIsClientAddr = Memcury::PE::GetModuleBase() + 0x12D4E1CA;
         GIsServerAddr = Memcury::PE::GetModuleBase() + 0x12D4E166;
     }
+    else if (Offsets::FortniteCL == 38324112)
+    {
+        GIsClientAddr = Memcury::PE::GetModuleBase() + 0x135956C9;
+        GIsServerAddr = Memcury::PE::GetModuleBase() + 0x13595659;
+    }
     else if (Offsets::FortniteCL == 39768313)
     {
         GIsClientAddr = Memcury::PE::GetModuleBase() + 0x161B4DE9;
@@ -516,6 +542,11 @@ void Main()
         GFSURLByName = 0x1947598;
         GFSChangeState = 0x23f5f80;
     }
+    else if (Offsets::FortniteCL == 38324112)
+    {
+        GFSGet = 0x2C5ABEC;
+        GFSChangeState = 0x3A44A1C;
+    }
     else if (Offsets::FortniteCL == 39768313)
     {
         GFSGet = 0x3541bd8;
@@ -552,6 +583,21 @@ void Main()
                 BORON_LOG("[Boron][SimpleEdit] activated SimpleEdit GFP\n");
             }
 
+            if (Offsets::FortniteCL == 38324112)
+            {
+                static const wchar_t* ArenaPlugins[] = {
+                    L"file:../../../FortniteGame/Plugins/GameFeatures/MidMatchObjectivesGameplay/MidMatchObjectivesGameplay.uplugin",
+                    L"file:../../../FortniteGame/Plugins/GameFeatures/FirePetal_WanderingBoss/FirePetal_WanderingBoss.uplugin",
+                    L"file:../../../FortniteGame/Plugins/GameFeatures/DemonArenaGameplay/DemonArenaGameplay.uplugin",
+                };
+                for (auto URL : ArenaPlugins)
+                {
+                    alignas(16) FString PluginURL = URL;
+                    alignas(16) uint8_t PluginDone[0x10] = {};
+                    ((void (*)(void*, FString*, uint8_t, void*))(Base + GFSChangeState))(GFS, &PluginURL, 3, PluginDone);
+                }
+            }
+
             if (Offsets::IsSeason34())
             {
                 alignas(16) FString ClamberURL = L"file:../../../FortniteGame/Plugins/GameFeatures/ClamberingContent/ClamberingContent.uplugin";
@@ -576,12 +622,10 @@ void Main()
 #ifdef MANUAL_SERVER_SETUP
     if constexpr (FConfig::bGUI)
     {
-        BORON_LOG("[Boron][Setup] waiting for Setup server in the GUI
-");
+        BORON_LOG("[Boron][Setup] waiting for Setup server in the GUI\n");
         while (!GUI::bServerSetupRequested)
             Sleep(100);
-        BORON_LOG("[Boron][Setup] starting with playlist %ls
-", FConfig::Playlist);
+        BORON_LOG("[Boron][Setup] starting with playlist %ls\n", FConfig::Playlist);
     }
 #endif
 
@@ -636,10 +680,10 @@ void Main()
         terrainOpen = L"open PunchBerry_Terrain";
     else if (VersionInfo.FortniteVersion >= 34.20 && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/"))
         terrainOpen = L"open /Figment_S03_Map/Athena_Terrain_S03"; //s3 OG mode terrain
-    else if (VersionInfo.FortniteVersion >= 33.11 && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/"))
-        terrainOpen = L"open /Figment_S02_Map/Athena_Terrain_S02";
+    else if (VersionInfo.FortniteVersion >= 33.30 && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/"))
+        terrainOpen = L"open /Figment_S02_Map/Athena_Terrain_S02"; // s3 OG mode terrain
     else if (VersionInfo.FortniteVersion >= 33.00 && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/"))
-        terrainOpen = L"open /Figment_S02_Map/Athena_Terrain_S01";
+        terrainOpen = L"open /Figment_S01_Map/Athena_Terrain_S01"; // s1 OG mode terrain
     /*
      else if (VersionInfo.FortniteVersion == 32.00 && wcsstr(FConfig::Playlist, L"/BlastBerry/Playlists/Playlist_PunchBerrySolo.Playlist_PunchBerrySolo"))
         terrainOpen = L"open PunchBerry_Terrain";*/

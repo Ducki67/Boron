@@ -133,6 +133,9 @@ namespace SDK
             return ~Ror64(Stored ^ Subtract, Rotate);
         }
 
+        if (Rotate & 0x80)
+            return Ror64(Stored - 1, Rotate) - Subtract;
+
         return Ror64(Stored, Rotate) - Subtract;
     }
 
@@ -320,6 +323,59 @@ namespace SDK
             Crypto.PropertyFlagsNotXor = 0xA6F98E78;
             Crypto.CastFlagsNotXor = 0x6CCF0F58;
             Crypto.FNameIndexSub = 0x79890FE1;
+            return;
+        }
+
+        if (Offsets::FortniteCL == 38324112)
+        {
+            Offsets::UObjectFlags = 0x18;
+            Offsets::UObjectName = 0xC;
+            Offsets::UObjectOuter = 0x10;
+            Offsets::UObjectIndex = 0x8;
+            Offsets::UObjectClass = 0x20;
+            Offsets::Super = 0x40;
+            Offsets::Children = 0x48;
+            Offsets::ChildProperties = 0x60;
+            Offsets::PropertiesSize = 0x58;
+            Offsets::Offset_Internal = 0x64;
+            Offsets::PropertyFlags = 0x58;
+            Offsets::ElementSize = 0x28;
+            Offsets::CastFlags = 0x200;
+            Offsets::FieldClass = 0x8;
+            Offsets::FField_Next = 0x10;
+            Offsets::FFrame_Next = 0x10;
+            Offsets::FField_Name = 0x24;
+            Offsets::FieldMask = 0x6B;
+            Offsets::ObjectItemObject = 0x0;
+            Offsets::ObjectItemFlags = 0xC;
+            Offsets::ObjectItemSerial = 0x14;
+            Offsets::ObjectItemSize = 0x18;
+            Offsets::ObjArrayObjects = 0x0;
+            Offsets::ObjArrayNum = 0x10;
+            Offsets::ObjArrayMax = 0x10;
+            Offsets::ObjArrayNumChunks = -1;
+            Offsets::FNameIndexKey = 0x5455B045;
+            Offsets::bEncryptedObjectArray = true;
+            Offsets::bIsAUsesSuper = true;
+
+            Crypto.ObjectsRotate = 41;
+            Crypto.ObjectsSubtract = 0x748DA3A;
+            Crypto.ObjectRotate = 41;
+            Crypto.ObjectSubtract = 0xA2FD6A3A;
+            Crypto.NumElementsXor = 0xEF29D2BA;
+            Crypto.MaxElementsXor = 0xEF29D2BA;
+            Crypto.IndexXor = 0x2064853A;
+            Crypto.FieldRotate = 41 | 0x80;
+            Crypto.FieldSubtract = 0x27CE4B9;
+            Crypto.FieldClassRotate = 41;
+            Crypto.FieldClassSubtract = 0x4D15DABA;
+            Crypto.ElementSizeXor = 0x23F13EBA;
+            Crypto.PropertyOffsetXor = 0x26D58B3A;
+            Crypto.StructSizeXor = 0x4A318E3A;
+            Crypto.PropertyFlagsRotate = 41;
+            Crypto.PropertyFlagsSubtract = 0x8134D9BA;
+            Crypto.CastFlagsRotate = 41;
+            Crypto.CastFlagsSubtract = 0x78E9E93A;
             return;
         }
 
@@ -979,6 +1035,24 @@ namespace SDK
                 Offsets::SpawnActor = sRef.ScanFor({ 0x40, 0x55 }, false, 0, 1, 3000).Get();
             else
                 Offsets::SpawnActor = sRef.ScanFor({ 0x4C, 0x8B, 0xDC }, false, 0, 1, 3000).Get();
+        }
+
+        if (Offsets::FortniteCL == 38324112)
+        {
+            auto Base = Memcury::PE::GetModuleBase();
+            Offsets::Realloc = Base + 0x535C3DC;
+            Offsets::AppendString = Base + 0x15D6C4C;
+            Offsets::ToString = Base + 0x15D6C4C;
+            addr = Base + 0x1870C8C;
+            Offsets::GObjectsChunked = Base + 0x136F9E40;
+            Offsets::GObjectsUnchunked = 0;
+            Offsets::Step = Base + 0x1A023B8;
+            Offsets::StepExplicitProperty = Base + 0x18CB344;
+            Offsets::GetInterfaceAddress = Base + 0x1788D50;
+            Offsets::StaticFindObject = Base + 0x17FEE00;
+            Offsets::StaticLoadObject = Base + 0x1AA1F70;
+            Offsets::FNameConstructor = Base + 0x15D7238;
+            Offsets::SpawnActor = Base + 0x1F8A940;
         }
 
         if (Offsets::FortniteCL == 38202817)

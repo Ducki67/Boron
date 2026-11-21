@@ -228,6 +228,32 @@ void SetupPlaylist(AFortGameMode* GameMode, AFortGameStateAthena* GameState)
             GameState->OnRep_CurrentPlaylistData();
         }
 
+        if (Offsets::FortniteCL == 38324112)
+        {
+            auto Base = Memcury::PE::GetModuleBase();
+            auto GFS = ((void* (*)())(Base + 0x2C5ABEC))();
+            TArray<FString> PluginNames{};
+            ((void (*)(void*, TArray<FString>*))(Base + 0x33EBB20))((void*)(__int64(Playlist) + 0x120), &PluginNames);
+            static auto BuiltInOffset = Playlist->GetOffset("BuiltInGameFeaturePluginsToLoad");
+            TArray<FString>* Lists[] = { &PluginNames, BuiltInOffset != -1 ? &GetFromOffset<TArray<FString>>(Playlist, BuiltInOffset) : nullptr };
+            int Requested = 0;
+            for (auto List : Lists)
+                for (int i = 0; GFS && List && List->Num() > 0 && List->Num() < 4096 && i < List->Num(); i++)
+                {
+                    auto& Name = (*List)[i];
+                    if (!Name.Data || Name.Num() <= 1)
+                        continue;
+                    struct alignas(16) { const wchar_t* Ptr; int32_t Len; } View{ Name.Data, Name.Num() - 1 };
+                    alignas(16) FString URL;
+                    if (!((bool (*)(void*, void*, FString*))(Base + 0x19F88A4))(GFS, &View, &URL))
+                        continue;
+                    alignas(16) uint8_t Done[0x10] = {};
+                    ((void (*)(void*, FString*, uint8_t, void*))(Base + 0x3A44A1C))(GFS, &URL, 3, Done);
+                    Requested++;
+                }
+            BORON_LOG("[Boron][PlaylistGFP] tag plugins=%d builtin=%d activated=%d\n", PluginNames.Num(), Lists[1] ? Lists[1]->Num() : -1, Requested);
+        }
+
         if (AFortGameMode::IsArenaMatch())
         {
             static auto RoundOff = GameState->GetOffset("EventTournamentRound");
@@ -2980,7 +3006,7 @@ void AFortGameMode::FinishWorldInitialization(AFortGameMode* _this, AActor* Worl
         BORON_LOG("[Boron][LootGFD] LootCurrentSeason GFD=%p\n", (void*)SeasonGFD);
     }
 
-    bool bPlaylistOwnsLoot = Offsets::IsSeason34() && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/") && LootTierData && LootPackages;
+    bool bPlaylistOwnsLoot = (Offsets::IsSeason34() || Offsets::FortniteCL == 38324112) && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/") && LootTierData && LootPackages;
     if (bPlaylistOwnsLoot)
         BORON_LOG("[Boron][LootGFD] OG playlist tables only: %s / %s\n", LootTierData->Name.ToString().c_str(), LootPackages->Name.ToString().c_str());
 
@@ -3500,7 +3526,7 @@ void AFortGameMode::TickCH5FloorLoot()
             else
                 printf("[Boron][Loot] synthetic tier group: warmup CDO not found\n");
 
-            if (Offsets::IsSeason34())
+            if (Offsets::IsSeason34() || Offsets::FortniteCL == 38324112)
             {
                 static auto FloorLootTG = FName(L"Loot_AthenaFloorLoot");
                 if (TierDataMap.contains(FloorLootTG.ComparisonIndex))
@@ -3526,7 +3552,7 @@ void AFortGameMode::TickCH5FloorLoot()
         }
 
         static const UClass* MapFloorClass = VersionInfo.FortniteVersion >= 33 ? FindClass("BuildingFloor") : nullptr;
-        if (FloorTG.ComparisonIndex && !bSynthCapped && MapFloorClass)
+        if (FloorTG.ComparisonIndex && MapFloorClass)
         {
             TArray<ABuildingSMActor*> Floors;
             Utils::GetAll<ABuildingSMActor>(MapFloorClass, Floors);
@@ -3534,11 +3560,54 @@ void AFortGameMode::TickCH5FloorLoot()
             for (auto& C : AllContainers)
                 if (C && AnchorClasses.count((const void*)C->Class))
                     ChestLocs.push_back(C->K2_GetActorLocation());
+            static FVector WarmupMin{}, WarmupMax{};
+            static bool bWarmupBounds = false;
+            if (!bWarmupBounds)
+                for (auto StartName : { "FortPlayerStartWarmup", "PlayerStart" })
+                {
+                    if (bWarmupBounds)
+                        break;
+                    auto WarmupStartClass = FindClass(StartName);
+                    if (!WarmupStartClass)
+                        continue;
+                    TArray<AActor*> Starts;
+                    Utils::GetAll<AActor>(WarmupStartClass, Starts);
+                    for (auto& St : Starts)
+                    {
+                        if (!St)
+                            continue;
+                        auto L = St->K2_GetActorLocation();
+                        if (!bWarmupBounds)
+                        {
+                            WarmupMin = WarmupMax = L;
+                            bWarmupBounds = true;
+                        }
+                        WarmupMin.X = fminf(WarmupMin.X, L.X); WarmupMin.Y = fminf(WarmupMin.Y, L.Y); WarmupMin.Z = fminf(WarmupMin.Z, L.Z);
+                        WarmupMax.X = fmaxf(WarmupMax.X, L.X); WarmupMax.Y = fmaxf(WarmupMax.Y, L.Y); WarmupMax.Z = fmaxf(WarmupMax.Z, L.Z);
+
+                    }
+                    Starts.Free();
+                    if (bWarmupBounds && !strcmp(StartName, "FortPlayerStartWarmup"))
+                    {
+                        const float Step = 1700.f;
+                        for (float GX = WarmupMin.X - 3000.f; GX <= WarmupMax.X + 3000.f; GX += Step)
+                            for (float GY = WarmupMin.Y - 3000.f; GY <= WarmupMax.Y + 3000.f; GY += Step)
+                            {
+                                if (rand() % 3 == 0)
+                                    continue;
+                                FVector Probe{ GX + (float)((rand() % 900) - 450), GY + (float)((rand() % 900) - 450), 0.f };
+                                auto Ground = UFortKismetLibrary::FindGroundLocationAt(UWorld::GetWorld(), nullptr, Probe, WarmupMax.Z + 6000.f, WarmupMin.Z - 6000.f, FName(L"FortDynamicMeshPhysics"));
+                                if (Ground.Z < WarmupMin.Z - 1500.f || Ground.Z > WarmupMax.Z + 4000.f)
+                                    continue;
+                                Probe.Z = Ground.Z + 40.f;
+                                auto TG = FloorTG;
+                                UFortLootPackage::SpawnLoot(TG, Probe);
+                            }
+                    }
+                }
             int floorsSeen = 0, nearChest = 0;
             for (auto& F : Floors)
             {
-                if (synth >= 500)
-                    break;
                 if (!F || F->bPlayerPlaced || F->bDestroyed)
                     continue;
                 floorsSeen++;
@@ -3546,6 +3615,31 @@ void AFortGameMode::TickCH5FloorLoot()
                 FVector Origin{}, Extent{};
                 F->GetActorBounds(false, &Origin, &Extent, false);
                 if (Extent.X < 100.f || Extent.Y < 100.f)
+                    continue;
+
+                bool bSpawnIsland = bWarmupBounds &&
+                    Origin.X > WarmupMin.X - 8000.f && Origin.X < WarmupMax.X + 8000.f &&
+                    Origin.Y > WarmupMin.Y - 8000.f && Origin.Y < WarmupMax.Y + 8000.f &&
+                    Origin.Z > WarmupMin.Z - 3000.f && Origin.Z < WarmupMax.Z + 5000.f;
+                if (bSpawnIsland)
+                {
+                    auto sx = (unsigned long long)(long long)llround(Origin.X / 900.) & 0x1FFFFF;
+                    auto sy = (unsigned long long)(long long)llround(Origin.Y / 900.) & 0x1FFFFF;
+                    auto sz = (unsigned long long)(long long)llround(Origin.Z / 300.) & 0x1FFFFF;
+                    if (!SynthDone.insert((1ull << 62) | (sx << 42) | (sy << 21) | sz).second)
+                        continue;
+                    if (((sx * 73856093ull) ^ (sy * 19349663ull) ^ (sz * 83492791ull)) % 2 == 0)
+                        continue;
+                    Origin.X += (float)((rand() % 100) - 50);
+                    Origin.Y += (float)((rand() % 100) - 50);
+                    Origin.Z += Extent.Z + 40.f;
+                    auto TG = FloorTG;
+                    UFortLootPackage::SpawnLoot(TG, Origin);
+                    synth++;
+                    continue;
+                }
+
+                if (bSynthCapped || synth >= 500)
                     continue;
 
                 auto qx = (unsigned long long)(long long)llround(Origin.X / 1500.) & 0x1FFFFF;

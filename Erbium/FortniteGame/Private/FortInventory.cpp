@@ -343,6 +343,11 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
         ((FFortItemEntry * (*)(FFortItemEntry*))(Memcury::PE::GetModuleBase() + 0x1BC4DB4))(&repEntry);
         ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + 0x1BC5450))(&repEntry, &Item->ItemEntry);
     }
+    else if (Offsets::FortniteCL == 38324112)
+    {
+        memset((void*)&repEntry, 0, FFortItemEntry::Size());
+        ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + 0x36A56A8))(&repEntry, &Item->ItemEntry);
+    }
     else if (Offsets::FortniteCL == 37770125)
     {
         if (repEntry.HasStateValues())
@@ -1381,7 +1386,7 @@ void AFortInventory::PostLoadHook()
         }
     }
 
-    if (!SetOwningInventory && (Offsets::FortniteCL == 38202817 || Offsets::FortniteCL == 39768313))
+    if (!SetOwningInventory && (Offsets::FortniteCL == 38202817 || Offsets::FortniteCL == 38324112 || Offsets::FortniteCL == 39768313))
     {
         Hooking::Hook<UFortWorldItem>(uint32(0xC4), SetLoadedAmmoCH5);
         Hooking::Hook<UFortWorldItem>(uint32(0xC5), SetPhantomReserveAmmoCH5);
