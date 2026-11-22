@@ -202,7 +202,7 @@ static void TickDemonArenaVortex()
 
 static void TickLevelInjectionManagers(int SafeZonePhase, const FVector& ZoneCenter)
 {
-    if (!Offsets::Is3300())
+    if (!Offsets::Is3300() || !Offsets::Cl3300(0xCB53684))
         return;
 
     static auto ManagerClass = FindClass("FortLevelInjectionManager");

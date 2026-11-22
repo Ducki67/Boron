@@ -233,7 +233,8 @@ void SetupPlaylist(AFortGameMode* GameMode, AFortGameStateAthena* GameState)
             auto Base = Memcury::PE::GetModuleBase();
             auto GFS = ((void* (*)())(Base + Offsets::Cl3300(0x2C5ABEC)))();
             TArray<FString> PluginNames{};
-            ((void (*)(void*, TArray<FString>*))(Base + Offsets::Cl3300(0x33EBB20)))((void*)(__int64(Playlist) + 0x120), &PluginNames);
+            if (Offsets::Cl3300(0x33EBB20))
+                ((void (*)(void*, TArray<FString>*))(Base + Offsets::Cl3300(0x33EBB20)))((void*)(__int64(Playlist) + 0x120), &PluginNames);
             static auto BuiltInOffset = Playlist->GetOffset("BuiltInGameFeaturePluginsToLoad");
             TArray<FString>* Lists[] = { &PluginNames, BuiltInOffset != -1 ? &GetFromOffset<TArray<FString>>(Playlist, BuiltInOffset) : nullptr };
             int Requested = 0;

@@ -411,7 +411,8 @@ void Main()
         Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x442A884), 0xC3);
         Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x54B31F0), 0xC3);
         Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x31A0C7A), 0xEB);
-        Hooking::Hook(Base + Offsets::Cl3300(0x2DD27A8), SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
+        if (Offsets::Cl3300(0x2DD27A8))
+            Hooking::Hook(Base + Offsets::Cl3300(0x2DD27A8), SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
     }
 
     if (Offsets::FortniteCL == 39768313)

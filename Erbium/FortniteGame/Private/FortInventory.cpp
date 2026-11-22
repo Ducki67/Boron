@@ -343,12 +343,12 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
         ((FFortItemEntry * (*)(FFortItemEntry*))(Memcury::PE::GetModuleBase() + 0x1BC4DB4))(&repEntry);
         ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + 0x1BC5450))(&repEntry, &Item->ItemEntry);
     }
-    else if (Offsets::Is3300())
+    else if (Offsets::Is3300() && Offsets::Cl3300(0x36A56A8))
     {
         memset((void*)&repEntry, 0, FFortItemEntry::Size());
         ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x36A56A8)))(&repEntry, &Item->ItemEntry);
     }
-    else if (Offsets::FortniteCL == 37770125)
+    else if (Offsets::FortniteCL == 37770125 || Offsets::FortniteCL == 38630093)
     {
         if (repEntry.HasStateValues())
             UnshareArray(repEntry.StateValues, FFortItemEntryStateValue::Size());

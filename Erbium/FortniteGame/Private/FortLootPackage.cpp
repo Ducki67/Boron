@@ -114,7 +114,7 @@ void UFortLootPackage::SetupLDSForPackage(TArray<FFortItemEntry*>& LootDrops, SD
     {
         if (!Val)
             continue;
-        if (IsBadReadPtr(Val, sizeof(void*)))
+        if (IsBadReadPtr(Val, FFortLootPackageData::Size()))
         {
             static int StaleLogs = 0;
             if (StaleLogs++ < 5)

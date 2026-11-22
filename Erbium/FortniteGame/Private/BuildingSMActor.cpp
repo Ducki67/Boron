@@ -640,10 +640,10 @@ void ABuildingSMActor::PostLoadHook()
         if (!GetSparseClassData_ && Offsets::FortniteCL == 39768313)
             GetSparseClassData_ = Memcury::PE::GetModuleBase() + 0x2426664;
 
-        if (!GetSparseClassData_ && Offsets::Is3300())
+        if (!GetSparseClassData_ && Offsets::Is3300() && Offsets::Cl3300(0x1BF7B58))
             GetSparseClassData_ = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x1BF7B58);
 
-        if (!GetSparseClassData_ && Offsets::IsSeason34())
+        if (!GetSparseClassData_ && (Offsets::IsSeason34() || Offsets::FortniteCL == 38630093))
         {
             auto DataStruct = (UObject*)FindStruct("BuildingSMActorClassData");
             auto BuildingClass = (uint8*)ABuildingSMActor::StaticClass();

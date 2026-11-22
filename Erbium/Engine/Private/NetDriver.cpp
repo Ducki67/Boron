@@ -878,7 +878,7 @@ void UNetDriver::TickFlush__Iris(UNetDriver* Driver, float DeltaSeconds)
                 if (GamePhaseLogic)
                 {
                     auto Time = (float)UGameplayStatics::GetTimeSeconds(World);
-                    auto WarmupDuration = 60.f;
+                    auto WarmupDuration = VersionInfo.FortniteVersion >= 33 ? 600.f : 60.f;
                     GamePhaseLogic->WarmupCountdownStartTime = Time;
                     GamePhaseLogic->WarmupCountdownEndTime = Time + WarmupDuration;
                     GamePhaseLogic->WarmupCountdownDuration = 10.f;

@@ -291,7 +291,7 @@ uint64 FindCreateNamedNetDriverLocal()
         return Addr;
     bInitialized = true;
 
-    if (Offsets::Is3300())
+    if (Offsets::Is3300() && Offsets::Cl3300(0x33AA438))
         return Addr = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x33AA438);
 
     if (Offsets::FortniteCL == 39768313)
@@ -888,7 +888,7 @@ uint64_t FindSendRequestNow()
         bInitialized = true;
 
         if (Offsets::Is3300())
-            return SendRequestNow = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x816A694);
+            return SendRequestNow = Offsets::Cl3300(0x816A694) ? Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x816A694) : 0;
 
         if (Offsets::FortniteCL == 39768313)
             return SendRequestNow = Memcury::PE::GetModuleBase() + 0xA6AD63C;
@@ -1221,7 +1221,7 @@ uint64 FindSpawnLoot()
         if (Offsets::FortniteCL == 38202817)
             return SpawnLoot = Memcury::PE::GetModuleBase() + 0x94CCD48;
         if (Offsets::Is3300())
-            return SpawnLoot = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x97FEA04);
+            return SpawnLoot = Offsets::Cl3300(0x97FEA04) ? Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x97FEA04) : 0;
 
         if (Offsets::FortniteCL == 39768313)
             return SpawnLoot = Memcury::PE::GetModuleBase() + 0xBFAA33C;
