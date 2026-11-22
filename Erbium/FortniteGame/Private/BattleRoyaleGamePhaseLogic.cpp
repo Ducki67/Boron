@@ -148,7 +148,7 @@ static bool g_ArenaInjected = false;
 
 static void TickDemonArenaVortex()
 {
-    if (Offsets::FortniteCL != 38324112 || !g_ArenaInjected)
+    if (!Offsets::Is3300() || !g_ArenaInjected)
         return;
 
     static double Last = 0;
@@ -202,7 +202,7 @@ static void TickDemonArenaVortex()
 
 static void TickLevelInjectionManagers(int SafeZonePhase, const FVector& ZoneCenter)
 {
-    if (Offsets::FortniteCL != 38324112)
+    if (!Offsets::Is3300())
         return;
 
     static auto ManagerClass = FindClass("FortLevelInjectionManager");
@@ -233,7 +233,7 @@ static void TickLevelInjectionManagers(int SafeZonePhase, const FVector& ZoneCen
             double GroundZ = (Ground.Z > -90000.f ? (double)Ground.Z : 5000.0) + 850.0;
             alignas(16) double Transform[12] = { 0, 0, 0, 1, (double)ZoneCenter.X, (double)ZoneCenter.Y, GroundZ, 0, 1, 1, 1, 0 };
             g_ArenaInjected = true;
-            ((void (*)(UObject*, void*))(Base + 0xCB53684))(Object, Transform);
+            ((void (*)(UObject*, void*))(Base + Offsets::Cl3300(0xCB53684)))(Object, Transform);
         }
     }
 }

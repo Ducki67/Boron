@@ -640,8 +640,8 @@ void ABuildingSMActor::PostLoadHook()
         if (!GetSparseClassData_ && Offsets::FortniteCL == 39768313)
             GetSparseClassData_ = Memcury::PE::GetModuleBase() + 0x2426664;
 
-        if (!GetSparseClassData_ && Offsets::FortniteCL == 38324112)
-            GetSparseClassData_ = Memcury::PE::GetModuleBase() + 0x1BF7B58;
+        if (!GetSparseClassData_ && Offsets::Is3300())
+            GetSparseClassData_ = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x1BF7B58);
 
         if (!GetSparseClassData_ && Offsets::IsSeason34())
         {

@@ -228,12 +228,12 @@ void SetupPlaylist(AFortGameMode* GameMode, AFortGameStateAthena* GameState)
             GameState->OnRep_CurrentPlaylistData();
         }
 
-        if (Offsets::FortniteCL == 38324112)
+        if (Offsets::Is3300())
         {
             auto Base = Memcury::PE::GetModuleBase();
-            auto GFS = ((void* (*)())(Base + 0x2C5ABEC))();
+            auto GFS = ((void* (*)())(Base + Offsets::Cl3300(0x2C5ABEC)))();
             TArray<FString> PluginNames{};
-            ((void (*)(void*, TArray<FString>*))(Base + 0x33EBB20))((void*)(__int64(Playlist) + 0x120), &PluginNames);
+            ((void (*)(void*, TArray<FString>*))(Base + Offsets::Cl3300(0x33EBB20)))((void*)(__int64(Playlist) + 0x120), &PluginNames);
             static auto BuiltInOffset = Playlist->GetOffset("BuiltInGameFeaturePluginsToLoad");
             TArray<FString>* Lists[] = { &PluginNames, BuiltInOffset != -1 ? &GetFromOffset<TArray<FString>>(Playlist, BuiltInOffset) : nullptr };
             int Requested = 0;
@@ -245,10 +245,10 @@ void SetupPlaylist(AFortGameMode* GameMode, AFortGameStateAthena* GameState)
                         continue;
                     struct alignas(16) { const wchar_t* Ptr; int32_t Len; } View{ Name.Data, Name.Num() - 1 };
                     alignas(16) FString URL;
-                    if (!((bool (*)(void*, void*, FString*))(Base + 0x19F88A4))(GFS, &View, &URL))
+                    if (!((bool (*)(void*, void*, FString*))(Base + Offsets::Cl3300(0x19F88A4)))(GFS, &View, &URL))
                         continue;
                     alignas(16) uint8_t Done[0x10] = {};
-                    ((void (*)(void*, FString*, uint8_t, void*))(Base + 0x3A44A1C))(GFS, &URL, 3, Done);
+                    ((void (*)(void*, FString*, uint8_t, void*))(Base + Offsets::Cl3300(0x3A44A1C)))(GFS, &URL, 3, Done);
                     Requested++;
                 }
             BORON_LOG("[Boron][PlaylistGFP] tag plugins=%d builtin=%d activated=%d\n", PluginNames.Num(), Lists[1] ? Lists[1]->Num() : -1, Requested);
@@ -3006,7 +3006,7 @@ void AFortGameMode::FinishWorldInitialization(AFortGameMode* _this, AActor* Worl
         BORON_LOG("[Boron][LootGFD] LootCurrentSeason GFD=%p\n", (void*)SeasonGFD);
     }
 
-    bool bPlaylistOwnsLoot = (Offsets::IsSeason34() || Offsets::FortniteCL == 38324112) && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/") && LootTierData && LootPackages;
+    bool bPlaylistOwnsLoot = (Offsets::IsSeason34() || Offsets::Is3300()) && wcsstr(FConfig::Playlist, L"/FigmentPlaylists/") && LootTierData && LootPackages;
     if (bPlaylistOwnsLoot)
         BORON_LOG("[Boron][LootGFD] OG playlist tables only: %s / %s\n", LootTierData->Name.ToString().c_str(), LootPackages->Name.ToString().c_str());
 
@@ -3526,7 +3526,7 @@ void AFortGameMode::TickCH5FloorLoot()
             else
                 printf("[Boron][Loot] synthetic tier group: warmup CDO not found\n");
 
-            if (Offsets::IsSeason34() || Offsets::FortniteCL == 38324112)
+            if (Offsets::IsSeason34() || Offsets::Is3300())
             {
                 static auto FloorLootTG = FName(L"Loot_AthenaFloorLoot");
                 if (TierDataMap.contains(FloorLootTG.ComparisonIndex))

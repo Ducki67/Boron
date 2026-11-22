@@ -61,7 +61,9 @@ Currently the only versions that are "supported" are below:
 | v31.41 | Chapter 5 Season 4 | Supported |
 | v32.00 | Chapter 2 Remix | Supported but still missing a bit|
 | v32.11 | Chapter 2 Remix | Supported but still missing a bit (Oasis reload works now!) |
+| v33.00 | Chapter 6 Season 1 | Supported (both CLs: BR, OG mode, Reload Lategame + zone planner) |
 | v33.30 | Chapter 6 Season 1 | Supported should work bette now |
+| v34.30 | Chapter 6 Season 2 | Supported (BR, OG mode, Reload with Slurp Rush map) |
 | v34.40 | Chapter 6 Season 2 | Supported (BR + OG mode work) |
 
 
@@ -79,7 +81,11 @@ Currently the only versions that are "supported" are below:
 
 - Progress (32.11): **27% Done** (currently being worked on)
 
+- Progress (33.00): BR, OG mode, Reload Lategame + zone planner work on both CL1 and CL2
+
 - Progress (33.30): **6% Done** (currently being worked on)
+
+- Progress (34.30): BR, OG mode, Reload (Slurp Rush), door bash work
 
 - Progress (34.40): **~20% Done** (currently being worked on) - BR, OG mode + OG loot, Pump & Dump work. Still broken: Kneecapper, Mortal Kombat items, sticky grenade launcher
 
@@ -87,6 +93,7 @@ Currently the only versions that are "supported" are below:
 
 - **Streamed maps:**  On 32.xx+ *Reload* and on Ch6 *Blitz Royale* and other maps (exept OG mode) are **Streamed** by the game so for that to work you will need the right version's paks from [**Here**](https://github.com/KPMisParrot/Fortnite-Streamed-Maps-Archive) AND *Blitz Royale* had diffrent weeks and upadtes of it so you can find those in the same archive as well.
 - **Oasis (Reload):** on 32.xx the client needs **BoronClient.dll** too, it loads the Oasis map on the client side.
+- **Coming next:** v33.10, then v30.10, v30.30, v31.00, v31.10 and v31.20.
 - later ill include more info here ig
 
 

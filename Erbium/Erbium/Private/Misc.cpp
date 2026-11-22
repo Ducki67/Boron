@@ -810,7 +810,7 @@ void Misc::Hook()
 {
     if (VersionInfo.FortniteVersion == 23.00 || (VersionInfo.FortniteVersion >= 24.30 && VersionInfo.FortniteVersion != 28.30 && VersionInfo.FortniteVersion != 29.40) || VersionInfo.FortniteVersion >= 30)
     {
-        uint64 AttemptDeriveFromURL = Offsets::FortniteCL == 38324112 ? Memcury::PE::GetModuleBase() + 0x2A339CC : Offsets::FortniteCL == 39768313 ? Memcury::PE::GetModuleBase() + 0x2A873A0 : Offsets::FortniteCL == 41753727 ? Memcury::PE::GetModuleBase() + 0x401DB7C : 0;
+        uint64 AttemptDeriveFromURL = Offsets::Is3300() ? Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x2A339CC) : Offsets::FortniteCL == 39768313 ? Memcury::PE::GetModuleBase() + 0x2A873A0 : Offsets::FortniteCL == 41753727 ? Memcury::PE::GetModuleBase() + 0x401DB7C : 0;
         if (!AttemptDeriveFromURL)
             AttemptDeriveFromURL = Memcury::Scanner::FindPattern("48 89 5C 24 ? 55 56 57 41 54 41 55 41 56 41 57 48 81 EC ? ? ? ? 4C 8B C1").Get();
         if (!AttemptDeriveFromURL)
@@ -862,8 +862,8 @@ void Misc::Hook()
         if (!pattern && Offsets::FortniteCL == 38202817)
             pattern = Memcury::PE::GetModuleBase() + 0x521afc0;
 
-        if (!pattern && Offsets::FortniteCL == 38324112)
-            pattern = Memcury::PE::GetModuleBase() + 0x535a3c0;
+        if (!pattern && Offsets::Is3300())
+            pattern = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x535A3C0);
 
         if (!pattern && Offsets::FortniteCL == 39768313)
             pattern = Memcury::PE::GetModuleBase() + 0x60e5bb0;

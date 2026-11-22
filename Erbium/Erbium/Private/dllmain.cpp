@@ -404,14 +404,14 @@ void Main()
         printf("[Boron][3211] applied Remix 32.11 crash patches\n");
     }
 
-    if (Offsets::FortniteCL == 38324112)
+    if (Offsets::Is3300())
     {
         auto Base = Memcury::PE::GetModuleBase();
-        Hooking::Patch<uint8_t>(Base + 0x442A8F8, 0xC3);
-        Hooking::Patch<uint8_t>(Base + 0x442A884, 0xC3);
-        Hooking::Patch<uint8_t>(Base + 0x54B31F0, 0xC3);
-        Hooking::Patch<uint8_t>(Base + 0x31A0C7A, 0xEB);
-        Hooking::Hook(Base + 0x2DD27A8, SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
+        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x442A8F8), 0xC3);
+        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x442A884), 0xC3);
+        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x54B31F0), 0xC3);
+        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x31A0C7A), 0xEB);
+        Hooking::Hook(Base + Offsets::Cl3300(0x2DD27A8), SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
     }
 
     if (Offsets::FortniteCL == 39768313)
@@ -487,10 +487,10 @@ void Main()
         GIsClientAddr = Memcury::PE::GetModuleBase() + 0x12D4E1CA;
         GIsServerAddr = Memcury::PE::GetModuleBase() + 0x12D4E166;
     }
-    else if (Offsets::FortniteCL == 38324112)
+    else if (Offsets::Is3300())
     {
-        GIsClientAddr = Memcury::PE::GetModuleBase() + 0x135956C9;
-        GIsServerAddr = Memcury::PE::GetModuleBase() + 0x13595659;
+        GIsClientAddr = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x135956C9);
+        GIsServerAddr = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x13595659);
     }
     else if (Offsets::FortniteCL == 39768313)
     {
@@ -542,10 +542,10 @@ void Main()
         GFSURLByName = 0x1947598;
         GFSChangeState = 0x23f5f80;
     }
-    else if (Offsets::FortniteCL == 38324112)
+    else if (Offsets::Is3300())
     {
-        GFSGet = 0x2C5ABEC;
-        GFSChangeState = 0x3A44A1C;
+        GFSGet = Offsets::Cl3300(0x2C5ABEC);
+        GFSChangeState = Offsets::Cl3300(0x3A44A1C);
     }
     else if (Offsets::FortniteCL == 39768313)
     {
@@ -583,7 +583,7 @@ void Main()
                 BORON_LOG("[Boron][SimpleEdit] activated SimpleEdit GFP\n");
             }
 
-            if (Offsets::FortniteCL == 38324112)
+            if (Offsets::Is3300())
             {
                 static const wchar_t* ArenaPlugins[] = {
                     L"file:../../../FortniteGame/Plugins/GameFeatures/MidMatchObjectivesGameplay/MidMatchObjectivesGameplay.uplugin",

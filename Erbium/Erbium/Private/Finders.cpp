@@ -291,8 +291,8 @@ uint64 FindCreateNamedNetDriverLocal()
         return Addr;
     bInitialized = true;
 
-    if (Offsets::FortniteCL == 38324112)
-        return Addr = Memcury::PE::GetModuleBase() + 0x33AA438;
+    if (Offsets::Is3300())
+        return Addr = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x33AA438);
 
     if (Offsets::FortniteCL == 39768313)
         return Addr = Memcury::PE::GetModuleBase() + 0x37DA338;
@@ -520,8 +520,8 @@ uint64_t FindInitListen()
     {
         bInitialized = true;
 
-        if (Offsets::FortniteCL == 38324112)
-            return InitListen = Memcury::PE::GetModuleBase() + 0x74EDD1C;
+        if (Offsets::Is3300())
+            return InitListen = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x74EDD1C);
 
         if (Offsets::FortniteCL == 39768313)
             return InitListen = Memcury::PE::GetModuleBase() + 0x98E010C;
@@ -584,8 +584,8 @@ uint64_t FindSetWorld()
     {
         bInitialized = true;
 
-        if (Offsets::FortniteCL == 38324112)
-            return SetWorld = Memcury::PE::GetModuleBase() + 0x19C85F8;
+        if (Offsets::Is3300())
+            return SetWorld = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x19C85F8);
 
         if (Offsets::FortniteCL == 39768313)
             return SetWorld = Memcury::PE::GetModuleBase() + 0x25406EC;
@@ -680,8 +680,8 @@ uint64_t FindTickFlush()
     {
         bInitialized = true;
 
-        if (Offsets::FortniteCL == 38324112)
-            return TickFlush = Memcury::PE::GetModuleBase() + 0x191FCB8;
+        if (Offsets::Is3300())
+            return TickFlush = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x191FCB8);
 
         if (Offsets::FortniteCL == 39768313)
             return TickFlush = Memcury::PE::GetModuleBase() + 0x2434F50;
@@ -887,8 +887,8 @@ uint64_t FindSendRequestNow()
     {
         bInitialized = true;
 
-        if (Offsets::FortniteCL == 38324112)
-            return SendRequestNow = Memcury::PE::GetModuleBase() + 0x816A694;
+        if (Offsets::Is3300())
+            return SendRequestNow = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x816A694);
 
         if (Offsets::FortniteCL == 39768313)
             return SendRequestNow = Memcury::PE::GetModuleBase() + 0xA6AD63C;
@@ -1070,8 +1070,8 @@ uint64_t FindInternalTryActivateAbility()
     {
         bInitialized = true;
 
-        if (Offsets::FortniteCL == 38324112)
-            return InternalTryActivateAbility = Memcury::PE::GetModuleBase() + 0x805BA30;
+        if (Offsets::Is3300())
+            return InternalTryActivateAbility = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x805BA30);
 
         if (Offsets::FortniteCL == 39768313)
             return InternalTryActivateAbility = Memcury::PE::GetModuleBase() + 0xA57B560;
@@ -1220,8 +1220,8 @@ uint64 FindSpawnLoot()
 
         if (Offsets::FortniteCL == 38202817)
             return SpawnLoot = Memcury::PE::GetModuleBase() + 0x94CCD48;
-        if (Offsets::FortniteCL == 38324112)
-            return SpawnLoot = Memcury::PE::GetModuleBase() + 0x97FEA04;
+        if (Offsets::Is3300())
+            return SpawnLoot = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x97FEA04);
 
         if (Offsets::FortniteCL == 39768313)
             return SpawnLoot = Memcury::PE::GetModuleBase() + 0xBFAA33C;
@@ -1582,8 +1582,8 @@ uint64_t FindKickPlayerVirtual()
     if (VersionInfo.EngineVersion < 5.4)
         return 0;
 
-    if (Offsets::FortniteCL == 38324112)
-        return Memcury::PE::GetModuleBase() + 0x23CB304;
+    if (Offsets::Is3300())
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x23CB304);
 
     if (Offsets::FortniteCL == 39768313)
         return Memcury::PE::GetModuleBase() + 0x298EE58;
@@ -2050,8 +2050,8 @@ uint64_t FindSetPickupItems()
         if (Offsets::FortniteCL == 38202817)
             return SetPickupItems = Memcury::PE::GetModuleBase() + 0x9CDB314;
 
-        if (Offsets::FortniteCL == 38324112)
-            return SetPickupItems = Memcury::PE::GetModuleBase() + 0xA04EC24;
+        if (Offsets::Is3300())
+            return SetPickupItems = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0xA04EC24);
 
         if (Offsets::FortniteCL == 39768313)
             return SetPickupItems = Memcury::PE::GetModuleBase() + 0xC93B38C;
@@ -2156,8 +2156,8 @@ uint64_t FindSendClientAdjustment()
     {
         bInitialized = true;
 
-        if (Offsets::FortniteCL == 38324112)
-            return SendClientAdjustment = Memcury::PE::GetModuleBase() + 0x72BFCCC;
+        if (Offsets::Is3300())
+            return SendClientAdjustment = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x72BFCCC);
 
         if (Offsets::FortniteCL == 39768313)
             return SendClientAdjustment = Memcury::PE::GetModuleBase() + 0x96637F4;
@@ -2562,8 +2562,8 @@ uint64_t FindEnterAircraft()
 
 uint64_t FindGetPlayerViewPoint()
 {
-    if (Offsets::FortniteCL == 38324112)
-        return Memcury::PE::GetModuleBase() + 0x1958B18;
+    if (Offsets::Is3300())
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x1958B18);
 
     if (Offsets::FortniteCL == 39768313)
         return Memcury::PE::GetModuleBase() + 0x2477A08;
@@ -2789,8 +2789,8 @@ uint64 FindUpdateIrisReplicationViews()
     {
         bInitialized = true;
 
-        if (Offsets::FortniteCL == 38324112)
-            return UpdateIrisReplicationViews = Memcury::PE::GetModuleBase() + 0x71E6014;
+        if (Offsets::Is3300())
+            return UpdateIrisReplicationViews = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x71E6014);
 
         if (Offsets::FortniteCL == 39768313)
             return UpdateIrisReplicationViews = Memcury::PE::GetModuleBase() + 0x958BCE4;
@@ -2973,8 +2973,8 @@ uint64 FindInitializeFlightPath()
         if (Offsets::FortniteCL == 38202817)
             return InitializeFlightPath = Memcury::PE::GetModuleBase() + 0x9101F80;
 
-        if (Offsets::FortniteCL == 38324112)
-            return InitializeFlightPath = Memcury::PE::GetModuleBase() + 0x93CD10C;
+        if (Offsets::Is3300())
+            return InitializeFlightPath = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x93CD10C);
 
         if (Offsets::FortniteCL == 39768313)
             return InitializeFlightPath = Memcury::PE::GetModuleBase() + 0xBAD3478;
@@ -3009,8 +3009,8 @@ uint64 FindReset()
         if (Offsets::FortniteCL == 38202817)
             return Reset = Memcury::PE::GetModuleBase() + 0x7113FD8;
 
-        if (Offsets::FortniteCL == 38324112)
-            return Reset = Memcury::PE::GetModuleBase() + 0x72BF388;
+        if (Offsets::Is3300())
+            return Reset = Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x72BF388);
 
         if (Offsets::FortniteCL == 39768313)
             return Reset = Memcury::PE::GetModuleBase() + 0x9662444;

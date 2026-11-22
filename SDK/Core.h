@@ -392,7 +392,7 @@ namespace SDK
                 return (const UField*)((Stored >> 47) == 0 ? Stored : DecryptFieldPtr3(Stored));
             }
 
-            if (Offsets::FortniteCL == 38324112)
+            if (Offsets::Is3300())
             {
                 auto Stored = *(const uint64_t*)((const uint8_t*)this + 0x28);
                 return (const UField*)((Stored == 0 || (Stored & 0x1FFFF000000ull) != 0) ? Stored : (uint64_t)ReadFieldPtr(this, 0x28));
@@ -459,7 +459,7 @@ namespace SDK
                 if (!bProbed && Attempts++ < 4096)
                 {
                     static FName FunctionName(L"Function");
-                    for (uint32_t Candidate : { 0x68u, 0x48u, 0x50u, 0x58u })
+                    for (uint32_t Candidate : { 0x68u, 0x48u, 0x50u, 0x58u, 0x60u })
                     {
                         if (ProbeChildrenAt(this, Candidate, *(uint32_t*)&FunctionName))
                         {
@@ -471,7 +471,7 @@ namespace SDK
                 }
             }
 
-            if (Offsets::FortniteCL == 38324112)
+            if (Offsets::Is3300())
             {
                 auto Stored = *(const uint64_t*)((const uint8_t*)this + Offsets::Children);
                 return (const UField*)((Stored == 0 || (Stored & 0x1FFFF000000ull) != 0) ? Stored : (uint64_t)ReadFieldPtr(this, Offsets::Children));
