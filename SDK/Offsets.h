@@ -110,6 +110,7 @@ namespace SDK
                 case 0x816A694: return 0x6CC9010;
                 case 0x33EBB20: return 0x4366928;
                 case 0x1BF7B58: return 0x24AF444;
+                case 0x97FEA04: return 0xCD88D40;
                 }
                 return 0;
             }

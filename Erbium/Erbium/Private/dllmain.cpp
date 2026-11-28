@@ -148,6 +148,39 @@ void Main()
         CreateThread(0, 0, (LPTHREAD_START_ROUTINE)GUI::Init, 0, 0, 0);
     }
 
+    if (VersionInfo.FortniteVersion >= 33.00)
+    {
+        auto LobbyWidgetClass = FindClass("FortLobbyWidget");
+        auto InLobby = [LobbyWidgetClass]
+        {
+            for (int32 i = 0; i < TUObjectArray::Num(); i++)
+            {
+                auto Obj = (UObject*)TUObjectArray::GetObjectByIndex(i);
+                if (Obj && Obj->Class && !Obj->IsDefaultObject() && Obj->IsA(LobbyWidgetClass))
+                    return true;
+            }
+            return false;
+        };
+
+        if (LobbyWidgetClass && !InLobby())
+        {
+            BORON_LOG("[Boron][Login] waiting for the host account to finish logging in and reach the lobby\n");
+            const auto Start = GetTickCount64();
+            auto NextNote = Start + 30000;
+            while (!InLobby())
+            {
+                Sleep(1000);
+                if (GetTickCount64() >= NextNote)
+                {
+                    NextNote += 30000;
+                    BORON_LOG("[Boron][Login] still not in the lobby after %llus (if the client shows a login error, the backend is failing a login step)\n", (GetTickCount64() - Start) / 1000);
+                }
+            }
+            BORON_LOG("[Boron][Login] host is in the lobby after %llus, waiting 5s for it to settle\n", (GetTickCount64() - Start) / 1000);
+            Sleep(5000);
+        }
+    }
+
     if (wcscmp(FConfig::Playlist, L"/DurianPlaylist/Playlist/Playlist_Durian.Playlist_Durian") == 0)
         FConfig::bEnableIris = false;
 
