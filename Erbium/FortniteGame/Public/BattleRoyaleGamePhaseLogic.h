@@ -75,6 +75,10 @@ public:
     void StartNewSafeZonePhase(int NewSafeZonePhase, bool bInitial = false);
     void StartAircraftPhase();
     void InitializeSafeZoneLocations();
+    enum { LootIsland_Ready, LootIsland_Used, LootIsland_Loading, LootIsland_NotInMatch, LootIsland_NotBR };
+    static inline volatile int LootIslandState = LootIsland_Loading;
+    static bool IsLootIslandSupported();
+    static int SpawnLootIslandNow();
 
     InitHooks;
 };

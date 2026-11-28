@@ -148,7 +148,7 @@ static bool g_ArenaInjected = false;
 
 static void TickDemonArenaVortex()
 {
-    if (!Offsets::Is3300() || !g_ArenaInjected)
+    if (!g_ArenaInjected)
         return;
 
     static double Last = 0;
@@ -200,42 +200,134 @@ static void TickDemonArenaVortex()
     }
 }
 
-static void TickLevelInjectionManagers(int SafeZonePhase, const FVector& ZoneCenter)
+static bool g_ArenaRequested = false;
+
+static uint64_t InjectLevelRva()
 {
-    if (!Offsets::Is3300() || !Offsets::Cl3300(0xCB53684))
-        return;
+    switch (Offsets::FortniteCL)
+    {
+    case 38324112: return 0xCB53684;
+    case 38504598: return 0xCB6CD90;
+    case 38630093: return 0x10856B8C;
+    case 39768313: return 0xFBAAB0C;
+    case 41588354: return 0xEF8AC58;
+    case 41753727: return 0xF94C31C;
+    }
+    return 0;
+}
 
+static bool IsBattleRoyalePlaylist()
+{
+    return wcsstr(FConfig::Playlist, L"/BRPlaylists/") && !wcsstr(FConfig::Playlist, L"Showdown") && !wcsstr(FConfig::Playlist, L"Habanero");
+}
+
+static UObject* FindDemonArenaManager(int& State)
+{
     static auto ManagerClass = FindClass("FortLevelInjectionManager");
-    static bool bArenaRequested = false;
-    auto Base = Memcury::PE::GetModuleBase();
+    State = UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIsland_NotInMatch;
+    if (!ManagerClass)
+        return nullptr;
 
-    for (int i = 0; ManagerClass && i < TUObjectArray::Num(); i++)
+    for (int i = 0; i < TUObjectArray::Num(); i++)
     {
         auto Object = (UObject*)TUObjectArray::GetObjectByIndex(i);
         if (!Object || !Object->Class || Object->IsDefaultObject() || !Object->IsA(ManagerClass))
             continue;
-
-        auto Raw = (uint8_t*)Object;
-        auto ClassName = Object->Class->Name.ToString();
-        bool bArena = strstr(ClassName.c_str(), "DemonArena") != nullptr;
-        int Injected = *(int32_t*)(Raw + 0xC8);
-
-
-        if (!Raw[0xE2])
+        if (!strstr(Object->Class->Name.ToString().c_str(), "DemonArena"))
             continue;
 
-        if (bArena && !bArenaRequested && SafeZonePhase >= 4 && Injected == 0 && wcsstr(FConfig::Playlist, L"/BRPlaylists/"))
-        {
-            bArenaRequested = true;
-            FVector Probe = ZoneCenter;
-            Probe.Z = -99999.f;
-            auto Ground = UFortKismetLibrary::FindGroundLocationAt(UWorld::GetWorld(), nullptr, Probe, 200000.f, -200000.f, FName(L"FortDynamicMeshPhysics"));
-            double GroundZ = (Ground.Z > -90000.f ? (double)Ground.Z : 5000.0) + 850.0;
-            alignas(16) double Transform[12] = { 0, 0, 0, 1, (double)ZoneCenter.X, (double)ZoneCenter.Y, GroundZ, 0, 1, 1, 1, 0 };
-            g_ArenaInjected = true;
-            ((void (*)(UObject*, void*))(Base + Offsets::Cl3300(0xCB53684)))(Object, Transform);
-        }
+        auto Raw = (uint8_t*)Object;
+        if (*(int32_t*)(Raw + 0xC8) != 0)
+            State = UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIsland_Used;
+        else if (!Raw[0xE2])
+            State = UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIsland_Loading;
+        else
+            State = UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIsland_Ready;
+        return Object;
     }
+
+    return nullptr;
+}
+
+static int InjectDemonArena(const FVector& Center)
+{
+    int State;
+    auto Object = FindDemonArenaManager(State);
+    if (State == UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIsland_Used)
+        g_ArenaRequested = true;
+    if (State != UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIsland_Ready)
+        return State;
+
+    g_ArenaRequested = true;
+    FVector Probe = Center;
+    Probe.Z = -99999.f;
+    auto Ground = UFortKismetLibrary::FindGroundLocationAt(UWorld::GetWorld(), nullptr, Probe, 200000.f, -200000.f, FName(L"FortDynamicMeshPhysics"));
+    double GroundZ = (Ground.Z > -90000.f ? (double)Ground.Z : 5000.0) + 850.0;
+    alignas(16) double Transform[12] = { 0, 0, 0, 1, (double)Center.X, (double)Center.Y, GroundZ, 0, 1, 1, 1, 0 };
+    g_ArenaInjected = true;
+    ((void (*)(UObject*, void*))(Memcury::PE::GetModuleBase() + InjectLevelRva()))(Object, Transform);
+    BORON_LOG("[Boron][LootIsland] injected at (%.0f,%.0f,%.0f)\n", (double)Center.X, (double)Center.Y, GroundZ);
+    return UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIsland_Used;
+}
+
+bool UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsLootIslandSupported()
+{
+    return InjectLevelRva() != 0;
+}
+
+static void UpdateLootIslandState()
+{
+    using Logic = UFortGameStateComponent_BattleRoyaleGamePhaseLogic;
+    if (!Logic::IsLootIslandSupported())
+        return;
+
+    static double Last = -10;
+    auto Now = UGameplayStatics::GetTimeSeconds(UWorld::GetWorld());
+    if (Now - Last < 1.0)
+        return;
+    Last = Now;
+
+    if (g_ArenaRequested)
+        Logic::LootIslandState = Logic::LootIsland_Used;
+    else if (!IsBattleRoyalePlaylist())
+        Logic::LootIslandState = Logic::LootIsland_NotBR;
+    else
+    {
+        int State;
+        FindDemonArenaManager(State);
+        Logic::LootIslandState = State;
+    }
+}
+
+int UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SpawnLootIslandNow()
+{
+    if (!IsLootIslandSupported())
+        return LootIsland_NotInMatch;
+    if (!IsBattleRoyalePlaylist())
+        return LootIslandState = LootIsland_NotBR;
+    if (g_ArenaRequested)
+        return LootIslandState = LootIsland_Used;
+
+    FVector Center{};
+    if (SafeZoneLocations.IsValidIndex(4))
+        Center = SafeZoneLocations[4];
+    else
+    {
+        auto GameState = (AFortGameStateAthena*)UWorld::GetWorld()->GameState;
+        if (!GameState || !GameState->MapInfo)
+            return LootIslandState = LootIsland_Loading;
+        Center = GameState->MapInfo->GetMapCenter();
+    }
+
+    return LootIslandState = InjectDemonArena(Center);
+}
+
+static void TickLevelInjectionManagers(int SafeZonePhase, const FVector& ZoneCenter)
+{
+    if (g_ArenaRequested || SafeZonePhase < 4 || !UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsLootIslandSupported() || !IsBattleRoyalePlaylist())
+        return;
+
+    UFortGameStateComponent_BattleRoyaleGamePhaseLogic::LootIslandState = InjectDemonArena(ZoneCenter);
 }
 
 void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::StartNewSafeZonePhase(int NewSafeZonePhase, bool bInitial)
@@ -559,6 +651,7 @@ uint64_t IsInsideSafeZone = 0;
 void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Tick()
 {
     TickDemonArenaVortex();
+    UpdateLootIslandState();
     auto Time = UGameplayStatics::GetTimeSeconds(UWorld::GetWorld());
     static auto GamePhaseOffset = this->GetOffset("GamePhase");
     auto& _GamePhase = *(EAthenaGamePhase*)(__int64(this) + GamePhaseOffset);

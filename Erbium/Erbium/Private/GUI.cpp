@@ -2791,6 +2791,31 @@ void GUI::Init()
                              });
             EndPanel();
 
+            if (UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsLootIslandSupported())
+            {
+                using Logic = UFortGameStateComponent_BattleRoyaleGamePhaseLogic;
+                static std::atomic<bool> bLootIslandPending = false;
+                BeginPanel("ingameevents", "In-game events", IcoMedal);
+                ImGui::TextDisabled("Loot Island normally appears at zone 4. Spawn it early at the zone 4 center.");
+                int State = Logic::LootIslandState;
+                bool bCan = State == Logic::LootIsland_Ready && !bLootIslandPending;
+                if (!bCan)
+                    ImGui::BeginDisabled();
+                if (SkewButton("##lootisland", "Spawn Loot Island", ImVec2(260 * S, 52 * S), bCan ? kYellow : kMuted, kInk, IcoGift) && bCan)
+                {
+                    bLootIslandPending = true;
+                    GUI::RunOnGameThread([] { Logic::SpawnLootIslandNow(); bLootIslandPending = false; });
+                }
+                if (!bCan)
+                    ImGui::EndDisabled();
+                static const char* Reasons[] = { "Ready to spawn.", "Loot Island has already been spawned this match.", "Loot Island is still loading, wait for the match to start.", "This match has no Loot Island.", "Loot Island is only available in Battle Royale." };
+                if (bLootIslandPending)
+                    ImGui::TextDisabled("Spawning...");
+                else if (State >= 0 && State <= 4)
+                    ImGui::TextDisabled("%s", Reasons[State]);
+                EndPanel();
+            }
+
             if (hasEvent == 2)
             {
                 BeginPanel("event", "Live event", IcoMedal);
