@@ -3432,7 +3432,10 @@ void AFortGameMode::TickCH5FloorLoot()
     {
         Floor01Resolved = true;
 
-        Floor01C = FindObject<UClass>(L"/Game/Athena/Environments/Blueprints/Tiered_Athena_FloorLoot_01.Tiered_Athena_FloorLoot_01_C");
+        if (VersionInfo.FortniteVersion >= 30.0)
+            Floor01C = FindObjectNoLoad<UClass>(L"/Game/Athena/Environments/Blueprints/Tiered_Athena_FloorLoot_01.Tiered_Athena_FloorLoot_01_C");
+        else
+            Floor01C = FindObject<UClass>(L"/Game/Athena/Environments/Blueprints/Tiered_Athena_FloorLoot_01.Tiered_Athena_FloorLoot_01_C");
         if (Floor01C)
         {
             LootClasses.push_back(Floor01C);

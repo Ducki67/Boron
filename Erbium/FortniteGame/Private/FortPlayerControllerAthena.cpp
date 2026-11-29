@@ -4789,7 +4789,13 @@ void AFortPlayerControllerAthena::ServerSetMultiProductCosmeticLoadout_(UObject*
 {
     auto PlayerController = (AFortPlayerControllerAthena*)Context;
 
-    static uint64 SetLoadoutCtrl = Offsets::FortniteCL == 36600465   ? 0x90f13fc
+    static uint64 SetLoadoutCtrl = Offsets::FortniteCL == 35447195   ? 0x8f450c0
+                                   : Offsets::FortniteCL == 35815136 ? 0x8fd5cc8
+                                   : Offsets::FortniteCL == 36253989 ? 0x90827f8
+                                   : Offsets::FortniteCL == 36348034 ? 0x90bce48
+                                   : Offsets::FortniteCL == 36600465 ? 0x90f13fc
+                                   : Offsets::FortniteCL == 36874825 ? 0x912efb8
+                                   : Offsets::FortniteCL == 37076506 ? 0x90d7e40
                                    : Offsets::FortniteCL == 37324991 ? 0x9001310
                                    : Offsets::FortniteCL == 37770125 ? 0x94729e8
                                    : Offsets::FortniteCL == 38202817 ? 0x9672f80
@@ -5949,6 +5955,10 @@ void AFortPlayerControllerAthena::ServerLoadingScreenDropped_(UObject* Context, 
 {
     Stack.IncrementCode();
     auto PlayerController = (AFortPlayerControllerAthena*)Context;
+
+    if (!bAnyLoadingScreenDropped)
+        BORON_LOG("[Boron][ForceStart] ServerLoadingScreenDropped from %p\n", (void*)PlayerController);
+    bAnyLoadingScreenDropped = true;
 
     callOG(PlayerController, Stack.GetCurrentNativeFunction(), ServerLoadingScreenDropped);
 }

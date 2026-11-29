@@ -82,6 +82,30 @@ static uint64_t SetHeroLoadoutWeak(void* Component, void* Object)
     return SetHeroLoadoutWeakOG(Component, Object);
 }
 
+static void LogBlockedExit(const char* Fn, bool Force, int Code, const wchar_t* CallSite, void* Ret)
+{
+    auto Rva = (uint64_t)Ret - Memcury::PE::GetModuleBase();
+    __try
+    {
+        printf("[Boron][Exit] blocked %s force=%d code=%d caller=0x%llX callsite=%ls\n", Fn, Force, Code, Rva, CallSite ? CallSite : L"(null)");
+    }
+    __except (1)
+    {
+        printf("[Boron][Exit] blocked %s force=%d code=%d caller=0x%llX\n", Fn, Force, Code, Rva);
+    }
+    fflush(stdout);
+}
+
+static void RequestExitBlock(bool Force, const wchar_t* CallSite)
+{
+    LogBlockedExit("RequestExit", Force, -1, CallSite, _ReturnAddress());
+}
+
+static void RequestExitWithStatusBlock(bool Force, uint8_t Code, const wchar_t* CallSite)
+{
+    LogBlockedExit("RequestExitWithStatus", Force, Code, CallSite, _ReturnAddress());
+}
+
 void Main()
 {
     if constexpr (!FConfig::bGUI)
@@ -448,6 +472,14 @@ void Main()
             Hooking::Hook(Base + Offsets::Cl3300(0x2DD27A8), SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
     }
 
+    if (Offsets::FortniteCL == 34184790)
+    {
+        auto Base = Memcury::PE::GetModuleBase();
+        Hooking::Hook(Base + 0x3AEDFEC, RequestExitBlock);
+        Hooking::Hook(Base + 0x3AEE060, RequestExitWithStatusBlock);
+        BORON_LOG_ON("[Boron][3010] RequestExit hooked\n");
+    }
+
     if (Offsets::FortniteCL == 39768313)
     {
         auto Base = Memcury::PE::GetModuleBase();
@@ -662,6 +694,12 @@ void Main()
         BORON_LOG("[Boron][Setup] starting with playlist %ls\n", FConfig::Playlist);
     }
 #endif
+    if (VersionInfo.FortniteVersion < 31.0 && wcsncmp(FConfig::Playlist, L"/BRPlaylists/", 13) == 0)
+    {
+        std::wstring Fixed = std::wstring(L"/Game/") + (FConfig::Playlist + 13);
+        wcscpy_s(FConfig::Playlist, Fixed.c_str());
+        BORON_LOG("[Boron][Setup] pre-31 build: playlist path -> %ls\n", FConfig::Playlist);
+    }
 
     if (wcsstr(FConfig::Playlist, L"/MoleGame/Playlists/Playlist_MoleGame"))
     {

@@ -3,9 +3,9 @@
 // Dont ask why i made the configration like this i like it this way and its more pleasing to my eyes :sob:
 
 
-#define MANUAL_SERVER_SETUP // if defined then the gameserver WONT set up the playlist automatically  You HAVE TO click on the "Setup server" Button on the GUI
+// #define MANUAL_SERVER_SETUP // if defined then the gameserver WONT set up the playlist automatically  You HAVE TO click on the "Setup server" Button on the GUI
 //#define HITSCAN_WEAPONS // some hitscan weapons shit for ch5 (will be removed later on)
-#define BORON_LOGS // if defined then ALL [Boron] logs are printed, if not only errors/warnings are (use BORON_LOG_ON(...) to force a single line on)
+//#define BORON_LOGS // if defined then ALL [Boron] logs are printed, if not only errors/warnings are (use BORON_LOG_ON(...) to force a single line on)
 
 ///#define AUTOHOSTER_CONFIGURATOR // this will be for autohoster exes so the exe it self can change all configs even if the dll is compiled  (Coming later)
 
@@ -101,7 +101,7 @@ struct FConfig
     
 
     // Core gamemodes (s30 below 
-    // static inline wchar_t Playlist[9999] = L"/Game/Athena/Playlists/Playlist_DefaultSolo.Playlist_DefaultSolo";
+    static inline wchar_t Playlist[9999] = L"/Game/Athena/Playlists/Playlist_DefaultSolo.Playlist_DefaultSolo";
      //static inline wchar_t Playlist[9999] = L"/BlueCheese/Playlists/Playlist_BlueCheese_Trios.Playlist_BlueCheese_Trios"; // Bugha's Late Game (17.20)
 
     ///static inline wchar_t Playlist[9999] = L"/BlueCheese/Playlists/Playlist_ShowdownAlt_BlueCheese_Trios.Playlist_ShowdownAlt_BlueCheese_Trios"; // Bugha's LateGame Arena trios (17.20)
@@ -132,7 +132,7 @@ struct FConfig
     
    /// high version playlists (s30+)
 
-   static inline wchar_t Playlist[9999] = L"/BRPlaylists/Athena/Playlists/Playlist_DefaultSolo.Playlist_DefaultSolo"; // 31.xx+ Main BR
+   // static inline wchar_t Playlist[9999] = L"/BRPlaylists/Athena/Playlists/Playlist_DefaultSolo.Playlist_DefaultSolo"; // 31.xx+ Main BR
    // static inline wchar_t Playlist[9999] = L"/BlastBerry/Playlists/Playlist_BlastBerrySquad.Playlist_BlastBerrySquad"; // 30.20 and 30.40 Reload Venture map (this can be Squads and Trios only)
    // static inline wchar_t Playlist[9999] = L"/ToadJam/Athena/Playlists/ToadJam/Playlist_ToadJam_Sm.Playlist_ToadJam_Sm"; // Day of Doom LTM (testing, 31.20, 31.30)
    // static inline wchar_t Playlist[9999] = L"/BlastBerry/Playlists/Playlist_PunchBerrySolo.Playlist_PunchBerrySolo";  // 32.xx+ Oasis Reload map

@@ -452,6 +452,7 @@ public:
     static void ServerGiveCreativeItem(UObject*, FFrame&);
     DefUHookOg(ServerRequestSeatChange_);
     DefUHookOg(ServerLoadingScreenDropped_);
+    static inline bool bAnyLoadingScreenDropped = false;
     static void ServerCreativeSetFlightSpeedIndex(UObject*, FFrame&);
     static void ServerCreativeSetFlightSprint(UObject*, FFrame&);
     DefUHookOg(ServerAwardVehicleTrickPoints_);

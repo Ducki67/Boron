@@ -18,6 +18,8 @@ int Misc::GetNetMode()
 
 void Misc::RestartServer()
 {
+    BORON_LOG_ON("[Boron][Exit] RestartServer called (clients dropped to 0 / match ended)\n");
+    fflush(stdout);
     wchar_t ExePath[MAX_PATH];
     GetModuleFileNameW(nullptr, ExePath, MAX_PATH);
 

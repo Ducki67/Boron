@@ -841,18 +841,17 @@ void UNetDriver::TickFlush__Iris(UNetDriver* Driver, float DeltaSeconds)
             for (auto Conn : Driver->ClientConnections)
                 if (Conn && Conn->PlayerController)
                 {
-                    if (Offsets::IsSeason34())
+                    if (Offsets::IsSeason34() || VersionInfo.FortniteVersion >= 30)
                     {
                         static float FirstSeen = -1.f;
                         auto Now = (float)UGameplayStatics::GetTimeSeconds(World);
                         if (FirstSeen < 0.f)
                             FirstSeen = Now;
 
-                        auto PC = (AFortPlayerControllerAthena*)Conn->PlayerController;
-                        if (PC->HasbLoadingScreenDropped() && !PC->bLoadingScreenDropped && Now - FirstSeen < 120.f)
+                        if (!AFortPlayerControllerAthena::bAnyLoadingScreenDropped && Now - FirstSeen < 600.f)
                             continue;
 
-                        BORON_LOG("[Boron][ForceStart] client ready after %.1fs (dropped=%d)\n", Now - FirstSeen, (int)PC->bLoadingScreenDropped);
+                        BORON_LOG("[Boron][ForceStart] client ready after %.1fs (dropped=%d)\n", Now - FirstSeen, (int)AFortPlayerControllerAthena::bAnyLoadingScreenDropped);
                     }
 
                     hasReadyConn = true;
@@ -891,17 +890,9 @@ void UNetDriver::TickFlush__Iris(UNetDriver* Driver, float DeltaSeconds)
             }
         }
         static bool warmupRearmed = false;
-        if (VersionInfo.FortniteVersion >= 33 && !warmupRearmed && forceStartWorld == World && World && Driver == World->NetDriver)
+        if (VersionInfo.FortniteVersion >= 30 && !warmupRearmed && forceStartWorld == World && World && Driver == World->NetDriver)
         {
-            bool hasPawn = false;
-            for (auto Conn : Driver->ClientConnections)
-                if (Conn && Conn->PlayerController && Conn->PlayerController->Pawn)
-                {
-                    hasPawn = true;
-                    break;
-                }
-
-            auto GamePhaseLogic = hasPawn ? UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Get(World) : nullptr;
+            auto GamePhaseLogic = AFortPlayerControllerAthena::bAnyLoadingScreenDropped ? UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Get(World) : nullptr;
             if (GamePhaseLogic)
             {
                 warmupRearmed = true;
@@ -912,7 +903,7 @@ void UNetDriver::TickFlush__Iris(UNetDriver* Driver, float DeltaSeconds)
                     GamePhaseLogic->WarmupCountdownStartTime = Time;
                     GamePhaseLogic->WarmupCountdownEndTime = Time + WarmupDuration;
                     GamePhaseLogic->WarmupEarlyCountdownDuration = WarmupDuration - 10.f;
-                    BORON_LOG("[Boron][ForceStart] first pawn spawned -> warmup re-armed (%.0fs)\n", WarmupDuration);
+                    BORON_LOG("[Boron][ForceStart] loading screen dropped -> warmup re-armed (%.0fs)\n", WarmupDuration);
                 }
             }
         }
@@ -925,6 +916,14 @@ void UNetDriver::TickFlush__Iris(UNetDriver* Driver, float DeltaSeconds)
     CheckAutoRestart();
     AFortGameMode::TickCH5FloorLoot();
     AFortGameMode::TickCH5PickupDummies();
+
+    static bool timeoutsSet = false;
+    if (!timeoutsSet && Driver->HasConnectionTimeout() && Driver->HasInitialConnectTimeout())
+    {
+        timeoutsSet = true;
+        Driver->ConnectionTimeout = 600.f;
+        Driver->InitialConnectTimeout = 600.f;
+    }
 
     if (Driver->ClientConnections.Num() > 0)
     {

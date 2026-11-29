@@ -199,6 +199,8 @@ public:
     DEFINE_PROP(WorldPackage, UObject*);
     DEFINE_PROP(NetServerMaxTickRate, int32);
     DEFINE_PROP(RelevantTimeout, float);
+    DEFINE_PROP(ConnectionTimeout, float);
+    DEFINE_PROP(InitialConnectTimeout, float);
 
     DefHookOg(void, TickFlush, UNetDriver*, float);
     static void TickFlush__RepGraph(UNetDriver*, float);

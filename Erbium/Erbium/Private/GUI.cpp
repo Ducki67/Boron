@@ -3453,6 +3453,8 @@ void GUI::Init()
         g_SwapChainOccluded = (hr == DXGI_STATUS_OCCLUDED);
     }
 
+    BORON_LOG_ON("[Boron][Exit] GUI window closed -> terminating server\n");
+    fflush(stdout);
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
