@@ -848,7 +848,14 @@ void UNetDriver::TickFlush__Iris(UNetDriver* Driver, float DeltaSeconds)
                         if (FirstSeen < 0.f)
                             FirstSeen = Now;
 
-                        if (!AFortPlayerControllerAthena::bAnyLoadingScreenDropped && Now - FirstSeen < 600.f)
+                        bool bStuckInSetup = false;
+                        if (auto PhaseLogic = UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Get(World))
+                        {
+                            static auto GamePhaseOffset = PhaseLogic->GetOffset("GamePhase");
+                            bStuckInSetup = *(EAthenaGamePhase*)(__int64(PhaseLogic) + GamePhaseOffset) == EAthenaGamePhase::Setup && Now - FirstSeen >= 20.f;
+                        }
+
+                        if (!AFortPlayerControllerAthena::bAnyLoadingScreenDropped && !bStuckInSetup && Now - FirstSeen < 600.f)
                             continue;
 
                         BORON_LOG("[Boron][ForceStart] client ready after %.1fs (dropped=%d)\n", Now - FirstSeen, (int)AFortPlayerControllerAthena::bAnyLoadingScreenDropped);

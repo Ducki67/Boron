@@ -191,6 +191,8 @@ void PatchAllNetModes(uintptr_t AttemptDeriveFromURL)
                             {
                                 auto Scuffness = __int64(&scanBytes[i + j + k]);
                                 Scuffness = (Scuffness + 2) + *(int8_t*)(Scuffness + 1);
+                                if (uint64(Scuffness) < uint64(scanBytes) || uint64(Scuffness) + 8 > uint64(scanBytes) + sizeOfImage)
+                                    continue;
 
                                 if (*(uint32_t*)(Scuffness + 3) != DemoNetDriverOffset && (*(uint8_t*)(Scuffness + 2) != 0xC || *(uint8_t*)(Scuffness + 3) != 0xB) && *(uint8_t*)(Scuffness + 2) != 0x09)
                                     continue;
@@ -242,6 +244,8 @@ void PatchAllNetModes(uintptr_t AttemptDeriveFromURL)
                             {
                                 auto Scuffness = __int64(&scanBytes[i + j + k]);
                                 Scuffness = (Scuffness + 6) + *(int32_t*)(Scuffness + 2);
+                                if (uint64(Scuffness) < uint64(scanBytes) || uint64(Scuffness) + 8 > uint64(scanBytes) + sizeOfImage)
+                                    continue;
 
                                 if (*(uint32_t*)(Scuffness + 3) != DemoNetDriverOffset && (*(uint8_t*)(Scuffness + 2) != 0xC || *(uint8_t*)(Scuffness + 3) != 0xB) && *(uint8_t*)(Scuffness + 2) != 0x09)
                                     continue;
