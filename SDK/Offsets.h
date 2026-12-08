@@ -1149,6 +1149,12 @@ namespace SDK
                                                                           VersionInfo.FortniteVersion < 32.00)
                                                 .Get();
 
+            if (!Offsets::StaticLoadObject)
+                Offsets::StaticLoadObject = Memcury::Scanner::FindPattern("40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 48 33 C4 "
+                                                                          "48 89 85 ? ? ? ? 48 8B 85 ? ? ? ? 45 33 ED 44 8B BD ? ? ? ? 49 8B F0",
+                                                                          false)
+                                                .Get();
+
             if (!Offsets::StaticLoadObject && VersionInfo.FortniteVersion >= 32.00)
                 Offsets::StaticLoadObject = Memcury::Scanner::FindPattern("42 55 53 56 57 43 54 41 55 41 56 43 57 48 8D AC 24 58 FB", false).Get();
         }
