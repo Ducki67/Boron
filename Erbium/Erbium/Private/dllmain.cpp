@@ -472,12 +472,25 @@ void Main()
             Hooking::Hook(Base + Offsets::Cl3300(0x2DD27A8), SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
     }
 
-    if (Offsets::FortniteCL == 34184790)
+    struct FExitRvas { uint32_t CL; uint64_t RequestExit; uint64_t RequestExitWithStatus; };
+    static constexpr FExitRvas S30ExitRvas[] = {
+        { 34184790, 0x3AEDFEC, 0x3AEE060 },
+        { 34891016, 0x3C00254, 0x3C002C8 },
+        { 35447195, 0x3DDC3B8, 0x3DDC42C },
+        { 35815136, 0x3DF0680, 0x3DF06F4 },
+        { 36253989, 0x3E7F250, 0x3E7F2C4 },
+        { 36348034, 0x3E877F4, 0x3E87868 },
+        { 36874825, 0x3F7F5CC, 0x3F7F640 },
+        { 37076506, 0x3F2709C, 0x3F27110 },
+    };
+    for (const FExitRvas& Entry : S30ExitRvas)
     {
+        if (Offsets::FortniteCL != Entry.CL)
+            continue;
         auto Base = Memcury::PE::GetModuleBase();
-        Hooking::Hook(Base + 0x3AEDFEC, RequestExitBlock);
-        Hooking::Hook(Base + 0x3AEE060, RequestExitWithStatusBlock);
-        BORON_LOG_ON("[Boron][3010] RequestExit hooked\n");
+        Hooking::Hook(Base + Entry.RequestExit, RequestExitBlock);
+        Hooking::Hook(Base + Entry.RequestExitWithStatus, RequestExitWithStatusBlock);
+        BORON_LOG_ON("[Boron][S30] RequestExit hooked for CL %u\n", Entry.CL);
     }
 
     if (Offsets::FortniteCL == 39768313)
