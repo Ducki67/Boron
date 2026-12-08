@@ -193,7 +193,8 @@ Currently the only versions that are "supported" are below:
 | v30.10 | Chapter 5 Season 3 | Supported | Playable, everything but vehicle mods |
 | v30.30 | Chapter 5 Season 3 | Supported | In game, bus + skydive work |
 | v31.00 | Chapter 5 Season 4 | Supported | In game, match flow works. Drones only break from shotguns |
-| v31.10 | Chapter 5 Season 4 | Supported (new) | In game, bus + glider work |
+| v31.10 | Chapter 5 Season 4 | Supported | In game, bus + glider work |
+| v31.20 | Chapter 5 Season 4 | Supported (new) | CL1 in game. CL2 untested |
 | v30.20 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v30.40 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v31.30 | Chapter 5 Season 4 | Supported | **~41% Done** |
