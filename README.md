@@ -195,6 +195,7 @@ Currently the only versions that are "supported" are below:
 | v31.00 | Chapter 5 Season 4 | Supported | In game, match flow works. Drones only break from shotguns |
 | v31.10 | Chapter 5 Season 4 | Supported | In game, bus + glider work |
 | v31.20 | Chapter 5 Season 4 | Supported (new) | CL1 in game. CL2 untested |
+| v31.40 | Chapter 5 Season 4 | Supported (new) | CL1 in game. CL2 untested |
 | v30.20 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v30.40 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v31.30 | Chapter 5 Season 4 | Supported | **~41% Done** |
@@ -207,7 +208,7 @@ Currently the only versions that are "supported" are below:
 | v34.30 | Chapter 6 Season 2 | Supported (BR, OG mode, Reload with Slurp Rush map) | BR, OG mode, Reload (Slurp Rush), door bash work |
 | v34.40 | Chapter 6 Season 2 | Supported (BR + OG mode work) | **~20% Done** - BR, OG mode + OG loot, Pump & Dump work. Still broken: Kneecapper, Mortal Kombat items, sticky grenade launcher |
 
-**Coming next:** v31.20, then v31.40.
+**Coming next:** v31.40 CL2 and v31.20 CL2.
 
 </details>
 
