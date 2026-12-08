@@ -190,7 +190,8 @@ Currently the only versions that are "supported" are below:
 
 | Version | Season | Status | Progress |
 |---|---|---|---|
-| v30.10 | Chapter 5 Season 3 | Supported (new) | In game, bus + loading fix being tested |
+| v30.10 | Chapter 5 Season 3 | Supported | Playable, everything but vehicle mods |
+| v30.30 | Chapter 5 Season 3 | Supported (new) | In game, bus + skydive work |
 | v30.20 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v30.40 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v31.30 | Chapter 5 Season 4 | Supported | **~41% Done** |
@@ -203,7 +204,7 @@ Currently the only versions that are "supported" are below:
 | v34.30 | Chapter 6 Season 2 | Supported (BR, OG mode, Reload with Slurp Rush map) | BR, OG mode, Reload (Slurp Rush), door bash work |
 | v34.40 | Chapter 6 Season 2 | Supported (BR + OG mode work) | **~20% Done** - BR, OG mode + OG loot, Pump & Dump work. Still broken: Kneecapper, Mortal Kombat items, sticky grenade launcher |
 
-**Coming next:** v30.30, then v31.00, v31.10, v31.20 and v31.40.
+**Coming next:** v31.00, then v31.10, v31.20 and v31.40.
 
 </details>
 
