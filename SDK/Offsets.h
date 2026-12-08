@@ -920,6 +920,12 @@ namespace SDK
 
             if (!Offsets::ToString && VersionInfo.FortniteVersion >= 32.00)
                 Offsets::ToString = Memcury::Scanner::FindPattern("48 89 5C 24 10 48 89 6C 24 20 56 57 41 56 4A 83 C4 E0 48 8B EA 48", false).Get();
+
+            if (!Offsets::ToString)
+                Offsets::ToString = Memcury::Scanner::FindPattern("48 8B C4 48 89 58 ? 48 89 70 ? 48 89 78 ? 55 41 54 41 55 41 56 41 57 48 8D A8 ? ? ? ? B8 ? ? ? ? E8 ? ? ? ? 48 2B E0 48 8B 05 ? ? ? ? 48 33 C4 48 89 85 ? ? ? ? 45 33 ? 48 8B FA 4C 89 ? 4C 89 ? 08 8B 19", false).Get();
+
+            if (!Offsets::ToString)
+                Offsets::ToString = Memcury::Scanner::FindPattern("48 8B C4 48 89 58 ? 48 89 70 ? 48 89 78 ? 55 41 54 41 55 41 56 41 57 48 8D A8 ? ? ? ? 48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 48 33 C4 48 89 85 ? ? ? ? 45 33 ? 48 8B FA 4C 89 ? 4C 89 ? 08 8B 19", false).Get();
         }
 
         uintptr_t addr = 0;
