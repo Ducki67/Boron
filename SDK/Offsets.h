@@ -72,9 +72,50 @@ namespace SDK
         inline bool bIsAUsesSuper = false;
         inline uint64_t FortniteCL = 0;
         inline bool IsSeason34() { return FortniteCL == 41753727 || FortniteCL == 41588354; }
-        inline bool Is3300() { return FortniteCL == 38324112 || FortniteCL == 38504598 || FortniteCL == 38630093; }
+        inline bool Is3300() { return FortniteCL == 38324112 || FortniteCL == 38504598 || FortniteCL == 38630093 || FortniteCL == 38773622; }
+        inline bool Is3310() { return FortniteCL == 38630093 || FortniteCL == 38773622; }
         inline uint64_t Cl3300(uint64_t Rva)
         {
+            if (FortniteCL == 38773622)
+            {
+                switch (Rva)
+                {
+                case 0x33AA438: return 0x3F9BA70;
+                case 0x442A8F8: return 0x51E734C;
+                case 0x442A884: return 0x51E7184;
+                case 0x54B31F0: return 0x6AE5740;
+                case 0x31A0C7A: return 0x6E62419;
+                case 0x135956C9: return 0x16843069;
+                case 0x13595659: return 0x16842FEE;
+                case 0x2C5ABEC: return 0x362FE30;
+                case 0x3A44A1C: return 0x461D6C0;
+                case 0x74EDD1C: return 0xA0460FC;
+                case 0x19C85F8: return 0x31B8530;
+                case 0x191FCB8: return 0x2B4D044;
+                case 0x805BA30: return 0xAD5F988;
+                case 0x23CB304: return 0x3344D5C;
+                case 0xA04EC24: return 0xD06F194;
+                case 0x72BFCCC: return 0x9DB74B0;
+                case 0x1958B18: return 0x262A058;
+                case 0x71E6014: return 0x9CD5104;
+                case 0x93CD10C: return 0xC24F3E8;
+                case 0x72BF388: return 0x9DB6B6C;
+                case 0x2A339CC: return 0x3BF47A8;
+                case 0x535A3C0: return 0x61B5660;
+                case 0x19F88A4: return 0x209A250;
+                case 0x987CAE8: return 0xC7995D4;
+                case 0x91135DC: return 0xBF92A94;
+                case 0x998075C: return 0xC8C6F88;
+                case 0x805A6D0: return 0xAD5E95C;
+                case 0x9983C5C: return 0xC8CACDC;
+                case 0x816A694: return 0x6837028;
+                case 0x33EBB20: return 0x334ADE0;
+                case 0x1BF7B58: return 0x2AA7EC4;
+                case 0x97FEA04: return 0xC716668;
+                }
+                return 0;
+            }
+
             if (FortniteCL == 38630093)
             {
                 switch (Rva)
@@ -421,6 +462,63 @@ namespace SDK
             Crypto.PropertyFlagsNotXor = 0xA6F98E78;
             Crypto.CastFlagsNotXor = 0x6CCF0F58;
             Crypto.FNameIndexSub = 0x79890FE1;
+            return;
+        }
+
+        if (Offsets::FortniteCL == 38773622)
+        {
+            Offsets::UEnumNames = 0x30;
+            Offsets::UObjectFlags = 0xC;
+            Offsets::UObjectName = 0x18;
+            Offsets::UObjectOuter = 0x10;
+            Offsets::UObjectIndex = 0x8;
+            Offsets::UObjectClass = 0x20;
+            Offsets::Super = 0x40;
+            Offsets::Children = 0x88;
+            Offsets::ChildProperties = 0x80;
+            Offsets::PropertiesSize = 0x60;
+            Offsets::Offset_Internal = 0x64;
+            Offsets::PropertyFlags = 0x48;
+            Offsets::ElementSize = 0x2C;
+            Offsets::CastFlags = 0x1F0;
+            Offsets::FieldClass = 0x8;
+            Offsets::FField_Next = 0x18;
+            Offsets::FFrame_Next = 0x18;
+            Offsets::FField_Name = 0x20;
+            Offsets::FieldMask = 0x6B;
+            Offsets::ObjectItemObject = 0x10;
+            Offsets::ObjectItemFlags = 0xC;
+            Offsets::ObjectItemSerial = 0x0;
+            Offsets::ObjectItemSize = 0x18;
+            Offsets::ObjArrayObjects = 0x8;
+            Offsets::ObjArrayNum = 0x0;
+            Offsets::ObjArrayMax = 0x0;
+            Offsets::ObjArrayNumChunks = -1;
+            Offsets::FNameIndexKey = 1;
+            Offsets::bEncryptedObjectArray = true;
+            Offsets::bIsAUsesSuper = true;
+
+            Crypto.bXorRorScheme = true;
+            Crypto.XorRorRotate = 12;
+            Crypto.ObjectsRotate = 62;
+            Crypto.ObjectsSubtract = 0x25AEB213;
+            Crypto.ObjectRotate = 10;
+            Crypto.ObjectSubtract = 0x3FA6210F;
+            Crypto.NumElementsXor = 0xC2A34FF9;
+            Crypto.MaxElementsXor = 0xC2A34FF9;
+            Crypto.IndexXor = 0x11A69E33;
+            Crypto.FieldRotate = 0;
+            Crypto.FieldSubtract = 0x1B6417FD;
+            Crypto.FieldClassRotate = 44;
+            Crypto.FieldClassSubtract = 0x3080EB19;
+            Crypto.ElementSizeXor = 0x459AFD87;
+            Crypto.PropertyOffsetXor = 0x240CD28B;
+            Crypto.StructSizeXor = 0xACFC1D3F;
+            Crypto.PropertyFlagsRotate = 0;
+            Crypto.PropertyFlagsSubtract = 0xFAEAAC3D;
+            Crypto.CastFlagsRotate = 36;
+            Crypto.CastFlagsSubtract = 0x4C2ABDB1;
+            Crypto.FNameIndexXor = 0xB1D979CD;
             return;
         }
 
@@ -1259,7 +1357,7 @@ namespace SDK
                 Offsets::SpawnActor = sRef.ScanFor({ 0x4C, 0x8B, 0xDC }, false, 0, 1, 3000).Get();
         }
 
-        if (Offsets::Is3300() && Offsets::FortniteCL != 38630093)
+        if (Offsets::Is3300() && !Offsets::Is3310())
         {
             auto Base = Memcury::PE::GetModuleBase();
             Offsets::Realloc = Base + Offsets::Cl3300(0x535C3DC);
@@ -1293,6 +1391,24 @@ namespace SDK
             Offsets::StaticLoadObject = Base + 0x240E8E0;
             Offsets::FNameConstructor = Base + 0x22BB9D4;
             Offsets::SpawnActor = Base + 0x24C8950;
+        }
+
+        if (Offsets::FortniteCL == 38773622)
+        {
+            auto Base = Memcury::PE::GetModuleBase();
+            Offsets::Realloc = Base + 0x61B82EC;
+            Offsets::AppendString = Base + 0x20E5C28;
+            Offsets::ToString = Base + 0x20E5C28;
+            addr = Base + 0x23B3394;
+            Offsets::GObjectsChunked = Base + 0x169AC258;
+            Offsets::GObjectsUnchunked = 0;
+            Offsets::Step = Base + 0x1FB6B88;
+            Offsets::StepExplicitProperty = Base + 0x1FB9F2C;
+            Offsets::GetInterfaceAddress = Base + 0x1DB9A08;
+            Offsets::StaticFindObject = Base + 0x20A0E4C;
+            Offsets::StaticLoadObject = Base + 0x2E555E4;
+            Offsets::FNameConstructor = Base + 0x20E6A2C;
+            Offsets::SpawnActor = Base + 0x2DF18AC;
         }
 
         if (Offsets::FortniteCL == 38202817)

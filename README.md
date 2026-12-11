@@ -194,8 +194,8 @@ Currently the only versions that are "supported" are below:
 | v30.30 | Chapter 5 Season 3 | Supported | In game, bus + skydive work |
 | v31.00 | Chapter 5 Season 4 | Supported | In game, match flow works. Drones only break from shotguns |
 | v31.10 | Chapter 5 Season 4 | Supported | In game, bus + glider work |
-| v31.20 | Chapter 5 Season 4 | Supported (new) | CL1 in game. CL2 untested |
-| v31.40 | Chapter 5 Season 4 | Supported (new) | CL1 in game. CL2 untested |
+| v31.20 | Chapter 5 Season 4 | Supported (both CLs) | CL1 + CL2 in game |
+| v31.40 | Chapter 5 Season 4 | Supported (both CLs) | CL1 + CL2 in game |
 | v30.20 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v30.40 | Chapter 5 Season 3 | Supported | **~40% Done** |
 | v31.30 | Chapter 5 Season 4 | Supported | **~41% Done** |
@@ -204,11 +204,12 @@ Currently the only versions that are "supported" are below:
 | v32.11 | Chapter 2 Remix | Supported but still missing a bit (Oasis reload works now!) | **27% Done** |
 | v33.00 | Chapter 6 Season 1 | Supported (both CLs) | BR, OG mode, Reload Lategame + zone planner work on both CL1 and CL2 |
 | v33.10 | Chapter 6 Season 1 | Supported | BR, OG mode, Loot Island |
+| v33.11 | Chapter 6 Season 1 | Supported (new) | In game |
 | v33.30 | Chapter 6 Season 1 | Supported should work bette now | **6% Done** |
 | v34.30 | Chapter 6 Season 2 | Supported (BR, OG mode, Reload with Slurp Rush map) | BR, OG mode, Reload (Slurp Rush), door bash work |
 | v34.40 | Chapter 6 Season 2 | Supported (BR + OG mode work) | **~20% Done** - BR, OG mode + OG loot, Pump & Dump work. Still broken: Kneecapper, Mortal Kombat items, sticky grenade launcher |
 
-**Coming next:** v31.40 CL2 and v31.20 CL2.
+**Coming next:** more v33+ versions.
 
 </details>
 
