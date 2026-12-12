@@ -72,10 +72,50 @@ namespace SDK
         inline bool bIsAUsesSuper = false;
         inline uint64_t FortniteCL = 0;
         inline bool IsSeason34() { return FortniteCL == 41753727 || FortniteCL == 41588354; }
-        inline bool Is3300() { return FortniteCL == 38324112 || FortniteCL == 38504598 || FortniteCL == 38630093 || FortniteCL == 38773622; }
-        inline bool Is3310() { return FortniteCL == 38630093 || FortniteCL == 38773622; }
+        inline bool Is3300() { return FortniteCL == 38324112 || FortniteCL == 38504598 || FortniteCL == 38630093 || FortniteCL == 38773622 || FortniteCL == 39082670; }
+        inline bool Is3310() { return FortniteCL == 38630093 || FortniteCL == 38773622 || FortniteCL == 39082670; }
         inline uint64_t Cl3300(uint64_t Rva)
         {
+            if (FortniteCL == 39082670)
+            {
+                switch (Rva)
+                {
+                case 0x33AA438: return 0x31F5230;
+                case 0x442A8F8: return 0x5286944;
+                case 0x442A884: return 0x52867C4;
+                case 0x54B31F0: return 0x6B4C980;
+                case 0x31A0C7A: return 0x544139F;
+                case 0x135956C9: return 0x166A6149;
+                case 0x13595659: return 0x166A60CE;
+                case 0x2C5ABEC: return 0x3463974;
+                case 0x3A44A1C: return 0x477F834;
+                case 0x74EDD1C: return 0x9AFEDD0;
+                case 0x19C85F8: return 0x3175510;
+                case 0x191FCB8: return 0x3033B84;
+                case 0x805BA30: return 0xA7D89AC;
+                case 0x23CB304: return 0x53FF84C;
+                case 0xA04EC24: return 0xCC2B3E0;
+                case 0x72BFCCC: return 0x9880720;
+                case 0x1958B18: return 0x20CCF74;
+                case 0x71E6014: return 0x9798C2C;
+                case 0x93CD10C: return 0xBD7DC1C;
+                case 0x72BF388: return 0x987FDDC;
+                case 0x2A339CC: return 0x3A5FDB0;
+                case 0x535A3C0: return 0x6240520;
+                case 0x19F88A4: return 0x2D402FC;
+                case 0x987CAE8: return 0xC2F89F0;
+                case 0x91135DC: return 0xEFB1248;
+                case 0x998075C: return 0xC42FF38;
+                case 0x805A6D0: return 0xA7D78B8;
+                case 0x9983C5C: return 0xC434198;
+                case 0x816A694: return 0xA9116D8;
+                case 0x33EBB20: return 0x3FC5F88;
+                case 0x1BF7B58: return 0x26C73F8;
+                case 0x97FEA04: return 0xC26F78C;
+                }
+                return 0;
+            }
+
             if (FortniteCL == 38773622)
             {
                 switch (Rva)
@@ -238,6 +278,7 @@ namespace SDK
         bool bXorRorNot = false;
         bool bRor3Scheme = false;
         bool bXorRorScheme = false;
+        bool bSwapXorScheme = false;
         uint8_t XorRorRotate = 0;
         uint32_t FNameIndexXor = 0;
         uint64_t ObjectsNotXor = 0;
@@ -264,6 +305,14 @@ namespace SDK
 
     inline uint64_t DecryptValue(uint64_t Stored, uint8_t Rotate, uint64_t Subtract)
     {
+        if (Crypto.bSwapXorScheme)
+        {
+            if (Rotate & 0x80)
+                return (Ror64(Stored - 1, 32) ^ Subtract) + 1;
+
+            return Ror64(Stored, 32) ^ Subtract;
+        }
+
         if (Crypto.bXorRorNot)
         {
             if (Rotate & 0x80)
@@ -462,6 +511,64 @@ namespace SDK
             Crypto.PropertyFlagsNotXor = 0xA6F98E78;
             Crypto.CastFlagsNotXor = 0x6CCF0F58;
             Crypto.FNameIndexSub = 0x79890FE1;
+            return;
+        }
+
+        if (Offsets::FortniteCL == 39082670)
+        {
+            Offsets::UEnumNames = 0x40;
+            Offsets::UObjectFlags = 0xC;
+            Offsets::UObjectName = 0x8;
+            Offsets::UObjectOuter = 0x20;
+            Offsets::UObjectIndex = 0x18;
+            Offsets::UObjectClass = 0x10;
+            Offsets::Super = 0x40;
+            Offsets::Children = 0x90;
+            Offsets::ChildProperties = 0x88;
+            Offsets::PropertiesSize = 0x5C;
+            Offsets::Offset_Internal = 0x64;
+            Offsets::PropertyFlags = 0x50;
+            Offsets::ElementSize = 0x28;
+            Offsets::CastFlags = 0xB0;
+            Offsets::FieldClass = 0x8;
+            Offsets::FField_Next = 0x10;
+            Offsets::FFrame_Next = 0x10;
+            Offsets::FField_Name = 0x24;
+            Offsets::FieldMask = 0x6B;
+            Offsets::ObjectItemObject = 0x0;
+            Offsets::ObjectItemFlags = 0x14;
+            Offsets::ObjectItemSerial = 0x10;
+            Offsets::ObjectItemSize = 0x18;
+            Offsets::ObjArrayObjects = 0x0;
+            Offsets::ObjArrayNum = 0x8;
+            Offsets::ObjArrayMax = 0x8;
+            Offsets::ObjArrayNumChunks = -1;
+            Offsets::FNameIndexKey = 1;
+            Offsets::bEncryptedObjectArray = true;
+            Offsets::bIsAUsesSuper = true;
+
+            Crypto.bXorRorScheme = true;
+            Crypto.bSwapXorScheme = true;
+            Crypto.XorRorRotate = 8;
+            Crypto.ObjectsRotate = 32;
+            Crypto.ObjectsSubtract = 0xFC04F0C27427FB2C;
+            Crypto.ObjectRotate = 32;
+            Crypto.ObjectSubtract = 0x617A8CF6DC78C4D0;
+            Crypto.NumElementsXor = 0x3C59D7CE;
+            Crypto.MaxElementsXor = 0x3C59D7CE;
+            Crypto.IndexXor = 0xF1BBDE48;
+            Crypto.FieldRotate = 32 | 0x80;
+            Crypto.FieldSubtract = 0x222573142CFCE8D6;
+            Crypto.FieldClassRotate = 32;
+            Crypto.FieldClassSubtract = 0x84F837007B0538D2;
+            Crypto.ElementSizeXor = 0x593114D0;
+            Crypto.PropertyOffsetXor = 0x3E55120A;
+            Crypto.StructSizeXor = 0x5F7F52BA;
+            Crypto.PropertyFlagsRotate = 32;
+            Crypto.PropertyFlagsSubtract = 0x46696FB2;
+            Crypto.CastFlagsRotate = 32;
+            Crypto.CastFlagsSubtract = 0xE289AA742860A0B6;
+            Crypto.FNameIndexXor = 0xD1E539C8;
             return;
         }
 
@@ -1391,6 +1498,24 @@ namespace SDK
             Offsets::StaticLoadObject = Base + 0x240E8E0;
             Offsets::FNameConstructor = Base + 0x22BB9D4;
             Offsets::SpawnActor = Base + 0x24C8950;
+        }
+
+        if (Offsets::FortniteCL == 39082670)
+        {
+            auto Base = Memcury::PE::GetModuleBase();
+            Offsets::Realloc = Base + 0x6243108;
+            Offsets::AppendString = Base + 0x1F0E3C4;
+            Offsets::ToString = Base + 0x1F0E3C4;
+            addr = Base + 0x21FB80C;
+            Offsets::GObjectsChunked = Base + 0x16810738;
+            Offsets::GObjectsUnchunked = 0;
+            Offsets::Step = Base + 0x26CB4B8;
+            Offsets::StepExplicitProperty = Base + 0x27882EC;
+            Offsets::GetInterfaceAddress = Base + 0x20D9FE0;
+            Offsets::StaticFindObject = Base + 0x2165B14;
+            Offsets::StaticLoadObject = Base + 0x384A870;
+            Offsets::FNameConstructor = Base + 0x1F0EB88;
+            Offsets::SpawnActor = Base + 0x2E15BC8;
         }
 
         if (Offsets::FortniteCL == 38773622)

@@ -205,6 +205,7 @@ Currently the only versions that are "supported" are below:
 | v33.00 | Chapter 6 Season 1 | Supported (both CLs) | BR, OG mode, Reload Lategame + zone planner work on both CL1 and CL2 |
 | v33.10 | Chapter 6 Season 1 | Supported | BR, OG mode, Loot Island |
 | v33.11 | Chapter 6 Season 1 | Supported (new) | In game |
+| v33.20 | Chapter 6 Season 1 | Supported (CL1, new) | In game |
 | v33.30 | Chapter 6 Season 1 | Supported should work bette now | **6% Done** |
 | v34.30 | Chapter 6 Season 2 | Supported (BR, OG mode, Reload with Slurp Rush map) | BR, OG mode, Reload (Slurp Rush), door bash work |
 | v34.40 | Chapter 6 Season 2 | Supported (BR + OG mode work) | **~20% Done** - BR, OG mode + OG loot, Pump & Dump work. Still broken: Kneecapper, Mortal Kombat items, sticky grenade launcher |
