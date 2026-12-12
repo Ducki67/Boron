@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "../Public/BattleRoyaleGamePhaseLogic.h"
 #include "../Public/FortKismetLibrary.h"
+#include "../Public/BuildingSMActor.h"
 #include "../../Erbium/Public/Configuration.h"
 #include "../../Erbium/Public/GUI.h"
 #include "../../Erbium/Public/ZonePlanner.h"
@@ -393,74 +394,20 @@ int UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SpawnGodzillaPortalNow()
     if (g_GodzillaRequested)
         return GodzillaPortalState = GodzillaPortal_Requested;
 
-    static auto ManagerClass = FindClass("FortAthenaLivingWorldManager");
-    UObject* Manager = nullptr;
-    if (ManagerClass)
-        for (int i = 0; i < TUObjectArray::Num() && !Manager; i++)
-        {
-            auto Object = (UObject*)TUObjectArray::GetObjectByIndex(i);
-            if (Object && Object->Class && !Object->IsDefaultObject() && Object->IsA(ManagerClass))
-                Manager = Object;
-        }
-    auto TrySpawnEventFn = Manager ? Manager->GetFunction("TrySpawnEvent") : nullptr;
-    static auto EventData = (UObject*)FindObject<UObject>(L"/SourFork/RiftGate/LWSpawner/EventData/LagerEventData_SourFork.LagerEventData_SourFork");
-    if (!TrySpawnEventFn || !EventData)
-    {
-        BORON_LOG("[Boron][Godzilla] manager %p TrySpawnEvent %p event data %p\n", Manager, TrySpawnEventFn, EventData);
-        return GodzillaPortalState = GodzillaPortal_Missing;
-    }
-
-    static auto EventTable = (UObject*)FindObject<UObject>(L"/SourFork/RiftGate/LWSpawner/LagerDataTable/Lager_EventTable_SourFork.Lager_EventTable_SourFork");
-
     FVector Center = g_GodzillaZone->NextCenter;
     FVector Probe = Center;
     Probe.Z = -99999.f;
     auto Ground = UFortKismetLibrary::FindGroundLocationAt(UWorld::GetWorld(), nullptr, Probe, 200000.f, -200000.f, FName(L"FortDynamicMeshPhysics"));
     Center.Z = (Ground.Z > -90000.f ? Ground.Z : 5000.f) + 50.f;
 
-    auto Params = TrySpawnEventFn->GetParamsNamed();
-    auto Mem = (PBYTE)FMemory::Malloc(Params.Size ? Params.Size : 8);
-    memset(Mem, 0, Params.Size ? Params.Size : 8);
-    int32 RetOffset = -1;
-    int32 EntryOffset = -1;
-    for (auto& Param : Params.NameOffsetMap)
-    {
-        auto P = Mem + Param.Offset;
-        if (Param.Name == "ReturnValue")
-            RetOffset = Param.Offset;
-        else if (Param.Name == "SpawnLocation" && Param.ElementSize == 0x60)
-        {
-            auto T = (double*)P;
-            T[3] = 1.0;
-            T[4] = Center.X;
-            T[5] = Center.Y;
-            T[6] = Center.Z;
-            T[8] = T[9] = T[10] = 1.0;
-        }
-        else if (Param.Name == "EventEntry")
-            EntryOffset = Param.Offset;
-    }
-
-    bool bSpawned = false;
-    if (EntryOffset >= 0 && EventTable)
-        for (auto Row : { L"SourForkPortal", L"Default" })
-        {
-            *(UObject**)(Mem + EntryOffset) = EventTable;
-            *(FName*)(Mem + EntryOffset + 8) = FName(Row);
-            Manager->ProcessEvent(TrySpawnEventFn, Mem);
-            bSpawned = RetOffset >= 0 && *(Mem + RetOffset);
-            BORON_LOG("[Boron][Godzilla] TrySpawnEvent row %ls -> %d\n", Row, (int)bSpawned);
-            if (bSpawned)
-                break;
-        }
-    if (!EventTable)
-        BORON_LOG("[Boron][Godzilla] event table not found\n");
-    FMemory::Free(Mem);
-    if (!bSpawned)
+    FQuat Rotation{};
+    Rotation.W = 1.0;
+    auto Gate = ABuildingSMActor::K2_SpawnBuildingActor(UWorld::GetWorld(), GateClass, FTransform(Center, Rotation), nullptr, nullptr, false, false);
+    BORON_LOG("[Boron][Godzilla] K2_SpawnBuildingActor %p at %.0f %.0f %.0f\n", Gate, (float)Center.X, (float)Center.Y, (float)Center.Z);
+    if (!Gate)
         return GodzillaPortalState = GodzillaPortal_Missing;
 
     g_GodzillaRequested = true;
-    BORON_LOG("[Boron][Godzilla] TrySpawnEvent LagerEventData_SourFork sent\n");
     return GodzillaPortalState = GodzillaPortal_Requested;
 }
 
