@@ -2842,7 +2842,7 @@ void GUI::Init()
                     static std::atomic<bool> bGodzillaPending = false;
                     if (Logic::IsLootIslandSupported())
                         ImGui::Spacing();
-                    ImGui::TextDisabled("Work in progress: forcing the portal does not work yet. It still opens on its own around zone 3.");
+                    ImGui::TextDisabled("Work in progress: the portal opens, but you do not turn into Godzilla yet.");
                     int GState = Logic::GodzillaPortalState;
                     bool bCanG = GState == Logic::GodzillaPortal_Ready && !bGodzillaPending;
                     if (!bCanG)
@@ -2854,7 +2854,7 @@ void GUI::Init()
                     }
                     if (!bCanG)
                         ImGui::EndDisabled();
-                    static const char* GReasons[] = { "Work in progress, the portal may not spawn yet.", "A Godzilla portal is already open.", "Available once the storm appears.", "This build has no Godzilla portal.", "The Godzilla portal is only available in Battle Royale.", "Requested, the portal should appear shortly." };
+                    static const char* GReasons[] = { "Work in progress, you do not turn into Godzilla yet.", "A Godzilla portal is already open.", "Available once the storm appears.", "This build has no Godzilla portal.", "The Godzilla portal is only available in Battle Royale.", "Requested, the portal should appear shortly." };
                     if (bGodzillaPending)
                         ImGui::TextDisabled("Spawning...");
                     else if (GState >= 0 && GState <= 5)

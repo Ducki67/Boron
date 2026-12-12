@@ -407,6 +407,11 @@ int UFortGameStateComponent_BattleRoyaleGamePhaseLogic::SpawnGodzillaPortalNow()
     if (!Gate)
         return GodzillaPortalState = GodzillaPortal_Missing;
 
+    auto CompClass = (UClass*)FindObject<UClass>(L"/SourFork/Gameplay/SourForkGamestateComp.SourForkGamestateComp_C");
+    auto GameState = (AActor*)UWorld::GetWorld()->GameState;
+    auto Comp = CompClass && GameState ? GameState->GetComponentByClass(CompClass) : nullptr;
+    BORON_LOG("[Boron][Godzilla] SourForkGamestateComp class %p comp %p\n", CompClass, Comp);
+
     g_GodzillaRequested = true;
     return GodzillaPortalState = GodzillaPortal_Requested;
 }

@@ -31,6 +31,64 @@ bool RetFalse()
     return false;
 }
 
+static uint64_t g_FogRef = 0;
+
+static int DisableLocalFogVolumesInner(uint64_t RefRva)
+{
+    auto Data = *(int32_t**)(Memcury::PE::GetModuleBase() + RefRva);
+    g_FogRef = uint64_t(Data);
+    if (!Data)
+        return 1;
+    if (Data[0] != 1 || Data[1] != 1)
+        return 3;
+    Data[0] = 0;
+    Data[1] = 0;
+    return 0;
+}
+
+static int DisableLocalFogVolumes(uint64_t RefRva)
+{
+    int Result = -1;
+    __try
+    {
+        Result = DisableLocalFogVolumesInner(RefRva);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        Result = 4;
+    }
+    return Result;
+}
+
+static HANDLE g_ClientLog = INVALID_HANDLE_VALUE;
+static uint64_t g_RdgCrashSite = 0;
+
+static LONG CALLBACK RdgCrashProbe(PEXCEPTION_POINTERS Info)
+{
+    if (!g_RdgCrashSite || Info->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || uint64_t(Info->ExceptionRecord->ExceptionAddress) != g_RdgCrashSite)
+        return EXCEPTION_CONTINUE_SEARCH;
+    char Line[512];
+    int Len = 0;
+    __try
+    {
+        auto Resource = (uint8_t*)Info->ContextRecord->Rbx;
+        auto Name = *(const wchar_t**)(Resource + 8);
+        char Narrow[128] = {};
+        for (int i = 0; Name && i < 127 && Name[i]; i++)
+            Narrow[i] = Name[i] < 128 ? char(Name[i]) : '?';
+        auto Desc = (uint32_t*)(Resource + 0x60);
+        Len = sprintf_s(Line, "[BoronClient] RDG null alloc: %s desc=%08X %08X %08X %08X %08X %08X %08X %08X\r\n", Narrow, Desc[0], Desc[1], Desc[2], Desc[3], Desc[4], Desc[5], Desc[6], Desc[7]);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        Len = sprintf_s(Line, "[BoronClient] RDG null alloc: unreadable rbx=%llX\r\n", (unsigned long long)Info->ContextRecord->Rbx);
+    }
+    DWORD Written = 0;
+    WriteFile(g_ClientLog, Line, Len, &Written, nullptr);
+    FlushFileBuffers(g_ClientLog);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 void Main()
 {
     /*
@@ -82,6 +140,18 @@ void Main()
     if (VersionInfo.EngineVersion >= 5.1)
     {
         UKismetSystemLibrary::ExecuteConsoleCommand(UWorld::GetWorld(), FString(L"net.AllowEncryption 0"), nullptr);
+    }
+    if (Offsets::FortniteCL == 39082670)
+    {
+        g_ClientLog = logFile;
+        g_RdgCrashSite = Memcury::PE::GetModuleBase() + 0x1ECEF9D;
+        AddVectoredExceptionHandler(1, RdgCrashProbe);
+        char Line[128];
+        int FogResult = DisableLocalFogVolumes(0x1693DD78);
+        int WaterResult = DisableLocalFogVolumes(0x16943728);
+        int Len = sprintf_s(Line, "[BoronClient] r.LocalFogVolume off: %d, r.Water.SingleLayer.TiledComposite off: %d\r\n", FogResult, WaterResult);
+        DWORD Written = 0;
+        WriteFile(logFile, Line, Len, &Written, nullptr);
     }
     if (VersionInfo.EngineVersion >= 5.3 && FConfig::bEnableIris)
     {
