@@ -361,13 +361,21 @@ static bool Toggle(const char* Label, bool* V, const char* Tip = nullptr)
 
 static bool SkewButton(const char* Id, const char* Label, ImVec2 Size, ImVec4 Fill, ImVec4 TextCol, int Icon = -1, float FontSize = 0.f)
 {
+    float FontPx = FontSize > 0.f ? FontSize : (g_FontDisplay ? Size.y * 0.52f / S : 17.f);
+    std::string Text = Upper(Label);
+    ImGui::PushFont(g_FontDisplay, FontPx);
+    ImVec2 ts = ImGui::CalcTextSize(Text.c_str());
+    ImGui::PopFont();
+    float IconSize = Icon >= 0 && g_Icons[Icon] ? ts.y * 0.95f : 0.f;
+    float Gap = IconSize > 0.f ? 8.f * S : 0.f;
+    float Sk = Size.y * 0.16f;
+    Size.x = (std::max)(Size.x, ts.x + IconSize + Gap + Sk * 2.f + 28.f * S);
     ImVec2 p = ImGui::GetCursorScreenPos();
     bool bPressed = ImGui::InvisibleButton(Id, Size);
     bool bHovered = ImGui::IsItemHovered();
     bool bHeld = ImGui::IsItemActive();
     float t = Anim(ImGui::GetItemID(), bHovered ? 1.f : 0.f, 16.f);
     auto Dl = ImGui::GetWindowDrawList();
-    float Sk = Size.y * 0.16f;
     ImVec4 Col = bHeld ? Mix(Fill, ImVec4(0, 0, 0, 1), 0.15f) : Mix(Fill, ImVec4(1, 1, 1, 1), 0.18f * t);
     float Lift = t * 2.f * S;
     ImVec2 a(p.x + Sk, p.y - Lift), b(p.x + Size.x, p.y - Lift), c(p.x + Size.x - Sk, p.y + Size.y - Lift), d(p.x, p.y + Size.y - Lift);
@@ -375,11 +383,7 @@ static bool SkewButton(const char* Id, const char* Label, ImVec2 Size, ImVec4 Fi
     Dl->AddQuadFilled(a, b, c, d, U32(Col));
     Dl->AddQuadFilled(a, b, ImVec2(b.x - Sk * 0.35f, b.y + Size.y * 0.35f), ImVec2(a.x - Sk * 0.35f, a.y + Size.y * 0.35f), IM_COL32(255, 255, 255, 28));
 
-    ImGui::PushFont(g_FontDisplay, FontSize > 0.f ? FontSize : (g_FontDisplay ? Size.y * 0.52f / S : 17.f));
-    std::string Text = Upper(Label);
-    ImVec2 ts = ImGui::CalcTextSize(Text.c_str());
-    float IconSize = Icon >= 0 && g_Icons[Icon] ? ts.y * 0.95f : 0.f;
-    float Gap = IconSize > 0.f ? 8.f * S : 0.f;
+    ImGui::PushFont(g_FontDisplay, FontPx);
     float x = p.x + (Size.x - ts.x - IconSize - Gap) * 0.5f;
     float Cy = p.y - Lift + Size.y * 0.5f;
     if (IconSize > 0.f)
@@ -404,18 +408,35 @@ static bool Tile(const char* Id, EIcon Icon, const char* Title, const char* Sub,
     float Ic = Size.y * 0.46f;
     DrawIcon(Dl, Icon, ImVec2(p.x + 18 * S, p.y + (Size.y - Ic) * 0.5f), Ic, U32(Mix(Alpha(Tint, 0.85f), ImVec4(1, 1, 1, 1), t)));
     float tx = p.x + 18 * S + Ic + 14 * S;
-    ImGui::PushFont(g_FontDisplay, g_FontDisplay ? 24.f : 18.f);
+    float Room = q.x - tx - 10 * S;
+    float TitlePx = g_FontDisplay ? 24.f : 18.f;
     std::string T = Upper(Title);
+    ImGui::PushFont(g_FontDisplay, TitlePx);
     ImVec2 ts = ImGui::CalcTextSize(T.c_str());
     ImGui::PopFont();
-    ImGui::PushFont(nullptr, 14.f);
+    if (ts.x > Room && Room > 0.f)
+    {
+        TitlePx *= Room / ts.x;
+        ImGui::PushFont(g_FontDisplay, TitlePx);
+        ts = ImGui::CalcTextSize(T.c_str());
+        ImGui::PopFont();
+    }
+    float SubPx = 14.f;
+    ImGui::PushFont(nullptr, SubPx);
     ImVec2 ss = ImGui::CalcTextSize(Sub);
     ImGui::PopFont();
+    if (ss.x > Room && Room > 0.f)
+    {
+        SubPx *= Room / ss.x;
+        ImGui::PushFont(nullptr, SubPx);
+        ss = ImGui::CalcTextSize(Sub);
+        ImGui::PopFont();
+    }
     float ty = p.y + (Size.y - ts.y - ss.y - 2 * S) * 0.5f;
-    ImGui::PushFont(g_FontDisplay, g_FontDisplay ? 24.f : 18.f);
+    ImGui::PushFont(g_FontDisplay, TitlePx);
     Dl->AddText(ImVec2(tx, ty), IM_COL32(255, 255, 255, 255), T.c_str());
     ImGui::PopFont();
-    ImGui::PushFont(nullptr, 14.f);
+    ImGui::PushFont(nullptr, SubPx);
     Dl->AddText(ImVec2(tx, ty + ts.y + 2 * S), U32(kMuted), Sub);
     ImGui::PopFont();
     return bPressed;
@@ -2791,11 +2812,13 @@ void GUI::Init()
                              });
             EndPanel();
 
-            if (UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsLootIslandSupported())
+            if (UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsLootIslandSupported() || UFortGameStateComponent_BattleRoyaleGamePhaseLogic::IsGodzillaPortalSupported())
             {
                 using Logic = UFortGameStateComponent_BattleRoyaleGamePhaseLogic;
                 static std::atomic<bool> bLootIslandPending = false;
                 BeginPanel("ingameevents", "In-game events", IcoMedal);
+                if (Logic::IsLootIslandSupported())
+                {
                 ImGui::TextDisabled("Loot Island normally appears at zone 4. Spawn it early at the zone 4 center.");
                 int State = Logic::LootIslandState;
                 bool bCan = State == Logic::LootIsland_Ready && !bLootIslandPending;
@@ -2813,6 +2836,30 @@ void GUI::Init()
                     ImGui::TextDisabled("Spawning...");
                 else if (State >= 0 && State <= 4)
                     ImGui::TextDisabled("%s", Reasons[State]);
+                }
+                if (Logic::IsGodzillaPortalSupported())
+                {
+                    static std::atomic<bool> bGodzillaPending = false;
+                    if (Logic::IsLootIslandSupported())
+                        ImGui::Spacing();
+                    ImGui::TextDisabled("Work in progress: forcing the portal does not work yet. It still opens on its own around zone 3.");
+                    int GState = Logic::GodzillaPortalState;
+                    bool bCanG = GState == Logic::GodzillaPortal_Ready && !bGodzillaPending;
+                    if (!bCanG)
+                        ImGui::BeginDisabled();
+                    if (SkewButton("##godzillaportal", "Spawn Godzilla Portal (WIP)", ImVec2(260 * S, 52 * S), bCanG ? kYellow : kMuted, kInk, IcoMedal) && bCanG)
+                    {
+                        bGodzillaPending = true;
+                        GUI::RunOnGameThread([] { Logic::SpawnGodzillaPortalNow(); bGodzillaPending = false; });
+                    }
+                    if (!bCanG)
+                        ImGui::EndDisabled();
+                    static const char* GReasons[] = { "Work in progress, the portal may not spawn yet.", "A Godzilla portal is already open.", "Available once the storm appears.", "This build has no Godzilla portal.", "The Godzilla portal is only available in Battle Royale.", "Requested, the portal should appear shortly." };
+                    if (bGodzillaPending)
+                        ImGui::TextDisabled("Spawning...");
+                    else if (GState >= 0 && GState <= 5)
+                        ImGui::TextDisabled("%s", GReasons[GState]);
+                }
                 EndPanel();
             }
 

@@ -565,7 +565,7 @@ namespace SDK
             Crypto.PropertyOffsetXor = 0x3E55120A;
             Crypto.StructSizeXor = 0x5F7F52BA;
             Crypto.PropertyFlagsRotate = 32;
-            Crypto.PropertyFlagsSubtract = 0x46696FB2;
+            Crypto.PropertyFlagsSubtract = 0x5D2BE96046696FB2;
             Crypto.CastFlagsRotate = 32;
             Crypto.CastFlagsSubtract = 0xE289AA742860A0B6;
             Crypto.FNameIndexXor = 0xD1E539C8;

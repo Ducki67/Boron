@@ -79,6 +79,10 @@ public:
     static inline volatile int LootIslandState = LootIsland_Loading;
     static bool IsLootIslandSupported();
     static int SpawnLootIslandNow();
+    enum { GodzillaPortal_Ready, GodzillaPortal_Open, GodzillaPortal_Loading, GodzillaPortal_Missing, GodzillaPortal_NotBR, GodzillaPortal_Requested };
+    static inline volatile int GodzillaPortalState = GodzillaPortal_Loading;
+    static bool IsGodzillaPortalSupported();
+    static int SpawnGodzillaPortalNow();
 
     InitHooks;
 };
