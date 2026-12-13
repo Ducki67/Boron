@@ -3425,385 +3425,295 @@ void PlayerCanRestart(UObject* Context, FFrame& Stack, bool* Ret)
     *Ret = true;
 }
 
+namespace FloorLootScan
+{
+    enum EKind : uint8
+    {
+        None,
+        LootContainer,
+        AnchorContainer,
+        MapFloor
+    };
+
+    static std::unordered_map<const void*, uint8> KindCache;
+    static std::unordered_set<unsigned long long> DoneLocs;
+    static std::unordered_set<unsigned long long> SynthDone;
+    static std::unordered_set<const void*> SeenAnchors;
+    static std::unordered_set<const void*> SeenFloors;
+    static std::vector<FVector> ChestLocs;
+    static const UClass* MapFloorClass = nullptr;
+    static FName FloorTG{};
+    static FVector WarmupMin{}, WarmupMax{};
+    static bool bWarmupBounds = false;
+    static int32 Cursor = 0;
+    static int32 Pass = 0;
+
+    static unsigned long long GridKey(const FVector& Loc, double XY, double Z)
+    {
+        auto qx = (unsigned long long)(long long)llround(Loc.X / XY) & 0x1FFFFF;
+        auto qy = (unsigned long long)(long long)llround(Loc.Y / XY) & 0x1FFFFF;
+        auto qz = (unsigned long long)(long long)llround(Loc.Z / Z) & 0x1FFFFF;
+        return (qx << 42) | (qy << 21) | qz;
+    }
+
+    static uint8 KindOf(const UObject* Obj)
+    {
+        auto It = KindCache.find((const void*)Obj->Class);
+        if (It != KindCache.end())
+            return It->second;
+
+        uint8 Kind = None;
+
+        if (Obj->IsA<ABuildingContainer>())
+        {
+            auto Name = Obj->Class->Name.ToString();
+
+            if (strstr(Name.c_str(), "Tiered_Chest") || strstr(Name.c_str(), "Tiered_Ammo"))
+                Kind = AnchorContainer;
+            else if (strstr(Name.c_str(), "FloorLoot") && !strstr(Name.c_str(), "Warmup"))
+            {
+                Kind = LootContainer;
+                BORON_LOG("[Boron][Loot] floor-loot class %s (%p)\n", Name.c_str(), (void*)Obj->Class);
+            }
+        }
+        else if (MapFloorClass && Obj->IsA(MapFloorClass))
+            Kind = MapFloor;
+
+        KindCache[(const void*)Obj->Class] = Kind;
+        return Kind;
+    }
+
+    static void Init()
+    {
+        MapFloorClass = VersionInfo.FortniteVersion >= 33 ? FindClass("BuildingFloor") : nullptr;
+
+        if (auto WarmupCDO = (const ABuildingContainer*)DefaultObjImpl("Tiered_Athena_FloorLoot_Warmup_C"))
+            FloorTG = WarmupCDO->SearchLootTierGroup;
+
+        if (Offsets::IsSeason34() || Offsets::Is3300())
+        {
+            static auto FloorLootTG = FName(L"Loot_AthenaFloorLoot");
+            if (TierDataMap.contains(FloorLootTG.ComparisonIndex))
+                FloorTG = FloorLootTG;
+        }
+
+        BORON_LOG("[Boron][Loot] floor-loot scan armed: tierGroup=%s mapFloor=%p\n", FloorTG.ToString().c_str(), (void*)MapFloorClass);
+
+        if (!FloorTG.ComparisonIndex || !MapFloorClass)
+            return;
+
+        for (auto StartName : { "FortPlayerStartWarmup", "PlayerStart" })
+        {
+            auto WarmupStartClass = FindClass(StartName);
+            if (!WarmupStartClass)
+                continue;
+
+            TArray<AActor*> Starts;
+            Utils::GetAll<AActor>(WarmupStartClass, Starts);
+
+            for (auto& St : Starts)
+            {
+                if (!St)
+                    continue;
+
+                auto L = St->K2_GetActorLocation();
+                if (!bWarmupBounds)
+                {
+                    WarmupMin = WarmupMax = L;
+                    bWarmupBounds = true;
+                }
+                WarmupMin.X = fminf(WarmupMin.X, L.X); WarmupMin.Y = fminf(WarmupMin.Y, L.Y); WarmupMin.Z = fminf(WarmupMin.Z, L.Z);
+                WarmupMax.X = fmaxf(WarmupMax.X, L.X); WarmupMax.Y = fmaxf(WarmupMax.Y, L.Y); WarmupMax.Z = fmaxf(WarmupMax.Z, L.Z);
+            }
+            Starts.Free();
+
+            if (!bWarmupBounds)
+                continue;
+
+            if (!strcmp(StartName, "FortPlayerStartWarmup"))
+            {
+                const float Step = 1700.f;
+                for (float GX = WarmupMin.X - 3000.f; GX <= WarmupMax.X + 3000.f; GX += Step)
+                    for (float GY = WarmupMin.Y - 3000.f; GY <= WarmupMax.Y + 3000.f; GY += Step)
+                    {
+                        if (rand() % 3 == 0)
+                            continue;
+                        FVector Probe{ GX + (float)((rand() % 900) - 450), GY + (float)((rand() % 900) - 450), 0.f };
+                        auto Ground = UFortKismetLibrary::FindGroundLocationAt(UWorld::GetWorld(), nullptr, Probe, WarmupMax.Z + 6000.f, WarmupMin.Z - 6000.f, FName(L"FortDynamicMeshPhysics"));
+                        if (Ground.Z < WarmupMin.Z - 1500.f || Ground.Z > WarmupMax.Z + 4000.f)
+                            continue;
+                        Probe.Z = Ground.Z + 40.f;
+                        auto TG = FloorTG;
+                        UFortLootPackage::SpawnLoot(TG, Probe);
+                    }
+            }
+            break;
+        }
+    }
+
+    static bool HandleLootContainer(ABuildingContainer* Container, int& Destroys)
+    {
+        if (Container->bActorIsBeingDestroyed)
+            return false;
+
+        if (Destroys >= 40)
+            return true;
+
+        if (!DoneLocs.insert(GridKey(Container->K2_GetActorLocation(), 100., 100.)).second)
+            return false;
+
+        Container->K2_DestroyActor();
+        Destroys++;
+        return false;
+    }
+
+    static void HandleAnchor(ABuildingContainer* Container, int& Spawns)
+    {
+        if (!SeenAnchors.insert((const void*)Container).second)
+            return;
+
+        auto Loc = Container->K2_GetActorLocation();
+        ChestLocs.push_back(Loc);
+
+        if (MapFloorClass || !FloorTG.ComparisonIndex || Spawns >= 20 || (int)SynthDone.size() >= 600)
+            return;
+
+        if (!SynthDone.insert(GridKey(Loc, 100., 100.)).second)
+            return;
+
+        auto Ang = (float)rand() * 0.00019175345f;
+        Loc.X += cosf(Ang) * 250.f;
+        Loc.Y += sinf(Ang) * 250.f;
+        Loc.Z += 40.f;
+
+        auto TG = FloorTG;
+        UFortLootPackage::SpawnLoot(TG, Loc);
+        Spawns++;
+    }
+
+    static void HandleFloor(ABuildingSMActor* F, int& Spawns)
+    {
+        if (!FloorTG.ComparisonIndex || Spawns >= 20 || SeenFloors.contains((const void*)F))
+            return;
+
+        SeenFloors.insert((const void*)F);
+
+        if (F->bPlayerPlaced || F->bDestroyed)
+            return;
+
+        FVector Origin{}, Extent{};
+        F->GetActorBounds(false, &Origin, &Extent, false);
+        if (Extent.X < 100.f || Extent.Y < 100.f)
+            return;
+
+        bool bSpawnIsland = bWarmupBounds &&
+            Origin.X > WarmupMin.X - 8000.f && Origin.X < WarmupMax.X + 8000.f &&
+            Origin.Y > WarmupMin.Y - 8000.f && Origin.Y < WarmupMax.Y + 8000.f &&
+            Origin.Z > WarmupMin.Z - 3000.f && Origin.Z < WarmupMax.Z + 5000.f;
+
+        if (bSpawnIsland)
+        {
+            auto Key = GridKey(Origin, 900., 300.);
+            if (!SynthDone.insert((1ull << 62) | Key).second)
+                return;
+            auto sx = (Key >> 42) & 0x1FFFFF, sy = (Key >> 21) & 0x1FFFFF, sz = Key & 0x1FFFFF;
+            if (((sx * 73856093ull) ^ (sy * 19349663ull) ^ (sz * 83492791ull)) % 2 == 0)
+                return;
+            Origin.X += (float)((rand() % 100) - 50);
+            Origin.Y += (float)((rand() % 100) - 50);
+            Origin.Z += Extent.Z + 40.f;
+            auto TG = FloorTG;
+            UFortLootPackage::SpawnLoot(TG, Origin);
+            Spawns++;
+            return;
+        }
+
+        if ((int)SynthDone.size() >= 6000)
+            return;
+
+        auto Key = GridKey(Origin, 1500., 400.);
+        if (!SynthDone.insert((1ull << 63) | Key).second)
+            return;
+        auto qx = (Key >> 42) & 0x1FFFFF, qy = (Key >> 21) & 0x1FFFFF, qz = Key & 0x1FFFFF;
+        if (((qx * 73856093ull) ^ (qy * 19349663ull) ^ (qz * 83492791ull)) % 5 < 2)
+            return;
+
+        for (auto& CL : ChestLocs)
+            if (fabs(CL.Z - Origin.Z) < 300.f && (CL.X - Origin.X) * (CL.X - Origin.X) + (CL.Y - Origin.Y) * (CL.Y - Origin.Y) < 700.f * 700.f)
+                return;
+
+        Origin.X += (float)((rand() % 200) - 100);
+        Origin.Y += (float)((rand() % 200) - 100);
+        Origin.Z += Extent.Z + 40.f;
+
+        auto TG = FloorTG;
+        UFortLootPackage::SpawnLoot(TG, Origin);
+        Spawns++;
+    }
+}
+
 void AFortGameMode::TickCH5FloorLoot()
 {
     if (VersionInfo.EngineVersion < 5.4 || !bCH5FloorLootTickEnabled)
         return;
 
     static int tick = 0;
-    if ((tick++ % 600) != 0)
+    static bool bInit = false;
+
+    if (!bInit)
+    {
+        if (++tick < 600)
+            return;
+        bInit = true;
+        FloorLootScan::Init();
+    }
+
+    LARGE_INTEGER Freq, Start, End;
+    QueryPerformanceFrequency(&Freq);
+    QueryPerformanceCounter(&Start);
+    auto Num = TUObjectArray::Num();
+    if (Num <= 0)
         return;
 
-    auto WaveStart = GetTickCount64();
+    int32 Budget = Num / 1000 + 500;
+    int Destroys = 0, Spawns = 0;
 
-    static std::vector<const UClass*> LootClasses;
-    static std::unordered_set<unsigned long long> DoneLocs;
-    static int wave = 0;
-    wave++;
-
-    static const UClass* Floor01C = nullptr;
-    static bool Floor01Resolved = false;
-    if (!Floor01C && !Floor01Resolved)
+    for (int32 k = 0; k < Budget; k++)
     {
-        Floor01Resolved = true;
-
-        if (VersionInfo.FortniteVersion >= 30.0)
-            Floor01C = FindObjectNoLoad<UClass>(L"/Game/Athena/Environments/Blueprints/Tiered_Athena_FloorLoot_01.Tiered_Athena_FloorLoot_01_C");
-        else
-            Floor01C = FindObject<UClass>(L"/Game/Athena/Environments/Blueprints/Tiered_Athena_FloorLoot_01.Tiered_Athena_FloorLoot_01_C");
-        if (Floor01C)
+        if (FloorLootScan::Cursor >= Num)
         {
-            LootClasses.push_back(Floor01C);
-            BORON_LOG("[Boron][Loot] wave %d: resolved Tiered_Athena_FloorLoot_01_C=%p\n", wave, (void*)Floor01C);
+            FloorLootScan::Cursor = 0;
+            if (FloorLootScan::Pass++ < 3)
+                BORON_LOG("[Boron][Loot] floor-loot scan pass %d done: chests=%zu containersDone=%zu synth=%zu\n", FloorLootScan::Pass, FloorLootScan::ChestLocs.size(), FloorLootScan::DoneLocs.size(), FloorLootScan::SynthDone.size());
         }
-        else
+
+        auto Index = FloorLootScan::Cursor++;
+        auto Obj = (UObject*)TUObjectArray::GetObjectByIndex(Index);
+        if (!Obj || !Obj->Class || Obj->IsDefaultObject())
+            continue;
+
+        switch (FloorLootScan::KindOf(Obj))
         {
-            BORON_LOG("[Boron][Loot] Tiered_Athena_FloorLoot_01_C not present on FN %.2f - not retrying (was a blocking load every wave)\n", VersionInfo.FortniteVersion);
+        case FloorLootScan::LootContainer:
+            if (FloorLootScan::HandleLootContainer((ABuildingContainer*)Obj, Destroys))
+            {
+                FloorLootScan::Cursor = Index;
+                k = Budget;
+            }
+            break;
+        case FloorLootScan::AnchorContainer:
+            FloorLootScan::HandleAnchor((ABuildingContainer*)Obj, Spawns);
+            break;
+        case FloorLootScan::MapFloor:
+            if (FloorLootScan::Pass > 0)
+                FloorLootScan::HandleFloor((ABuildingSMActor*)Obj, Spawns);
+            break;
         }
     }
 
-#if 0
-    if (wave <= 24 && (wave % 4) == 1)
-    {
-        static std::unordered_set<std::string> DiagSeen;
-
-        for (int i = 0; i < TUObjectArray::Num(); i++)
-        {
-            auto Obj = TUObjectArray::GetObjectByIndex(i);
-
-            if (!Obj || !Obj->IsA(UClass::StaticClass()))
-                continue;
-
-            auto nm = Obj->Name.ToString();
-
-            if (!strstr(nm.c_str(), "FloorLoot") || strstr(nm.c_str(), "Warmup"))
-            {
-                if ((strstr(nm.c_str(), "ItemSpawn") || strstr(nm.c_str(), "LootSpawn") || strstr(nm.c_str(), "GameModePickup") || strstr(nm.c_str(), "Forager")) &&
-                    DiagSeen.insert(std::string(nm.c_str())).second)
-                    BORON_LOG("[Boron][Loot] loot-ish class loaded: %s\n", nm.c_str());
-
-                continue;
-            }
-
-            if (std::find(LootClasses.begin(), LootClasses.end(), (const UClass*)Obj) != LootClasses.end())
-                continue;
-
-            BORON_LOG("[Boron][Loot] wave %d: new floor-loot class %s (%p)\n", wave, nm.c_str(), (void*)Obj);
-            LootClasses.push_back((const UClass*)Obj);
-        }
-
-        TArray<ABGAConsumableSpawner*> CSpawners;
-        Utils::GetAll<ABGAConsumableSpawner>(CSpawners);
-
-        static int lastCs = -1;
-        if (CSpawners.Num() != lastCs)
-        {
-            lastCs = CSpawners.Num();
-            BORON_LOG("[Boron][Loot] BGAConsumableSpawner count=%d\n", lastCs);
-        }
-        CSpawners.Free();
-    }
-#endif
-
-    {
-        TArray<ABuildingContainer*> AllContainers;
-        Utils::GetAll<ABuildingContainer>(AllContainers);
-
-        static std::unordered_set<const void*> SeenClasses;
-        static std::unordered_set<const void*> AnchorClasses;
-        for (auto& C : AllContainers)
-        {
-            if (!C || !C->Class)
-                continue;
-
-            if (SeenClasses.insert((const void*)C->Class).second)
-            {
-                auto cn = C->Class->Name.ToString();
-
-                if (strstr(cn.c_str(), "Tiered_Chest") || strstr(cn.c_str(), "Tiered_Ammo"))
-                    AnchorClasses.insert((const void*)C->Class);
-
-                if (strstr(cn.c_str(), "FloorLoot") && !strstr(cn.c_str(), "Warmup") &&
-                    std::find(LootClasses.begin(), LootClasses.end(), (const UClass*)C->Class) == LootClasses.end())
-                {
-                    BORON_LOG("[Boron][Loot] wave %d: new floor-loot class %s (%p)\n", wave, cn.c_str(), (void*)C->Class);
-                    LootClasses.push_back((const UClass*)C->Class);
-                }
-            }
-        }
-
-        static FName FloorTG{};
-        static bool tgTried = false;
-        if (!tgTried)
-        {
-            tgTried = true;
-            if (auto WarmupCDO = (const ABuildingContainer*)DefaultObjImpl("Tiered_Athena_FloorLoot_Warmup_C"))
-            {
-                FloorTG = WarmupCDO->SearchLootTierGroup;
-                BORON_LOG("[Boron][Loot] synthetic tier group=%s idx=%d\n", FloorTG.ToString().c_str(), FloorTG.ComparisonIndex);
-            }
-            else
-                printf("[Boron][Loot] synthetic tier group: warmup CDO not found\n");
-
-            if (Offsets::IsSeason34() || Offsets::Is3300())
-            {
-                static auto FloorLootTG = FName(L"Loot_AthenaFloorLoot");
-                if (TierDataMap.contains(FloorLootTG.ComparisonIndex))
-                    FloorTG = FloorLootTG;
-                BORON_LOG("[Boron][Loot] synthetic tier group override Loot_AthenaFloorLoot found=%d\n", (int)TierDataMap.contains(FloorLootTG.ComparisonIndex));
-            }
-        }
-
-        static std::unordered_set<unsigned long long> SynthDone;
-        int synth = 0;
-
-        bool bSynthCapped = (int)SynthDone.size() >= (VersionInfo.FortniteVersion >= 33 ? 6000 : 600);
-
-        if (bSynthCapped)
-        {
-            static bool warned = false;
-
-            if (!warned)
-            {
-                warned = true;
-                BORON_LOG("[Boron][Loot] synthetic floor loot CAPPED at %zu anchors\n", SynthDone.size());
-            }
-        }
-
-        static const UClass* MapFloorClass = VersionInfo.FortniteVersion >= 33 ? FindClass("BuildingFloor") : nullptr;
-        if (FloorTG.ComparisonIndex && MapFloorClass)
-        {
-            TArray<ABuildingSMActor*> Floors;
-            Utils::GetAll<ABuildingSMActor>(MapFloorClass, Floors);
-            std::vector<FVector> ChestLocs;
-            for (auto& C : AllContainers)
-                if (C && AnchorClasses.count((const void*)C->Class))
-                    ChestLocs.push_back(C->K2_GetActorLocation());
-            static FVector WarmupMin{}, WarmupMax{};
-            static bool bWarmupBounds = false;
-            if (!bWarmupBounds)
-                for (auto StartName : { "FortPlayerStartWarmup", "PlayerStart" })
-                {
-                    if (bWarmupBounds)
-                        break;
-                    auto WarmupStartClass = FindClass(StartName);
-                    if (!WarmupStartClass)
-                        continue;
-                    TArray<AActor*> Starts;
-                    Utils::GetAll<AActor>(WarmupStartClass, Starts);
-                    for (auto& St : Starts)
-                    {
-                        if (!St)
-                            continue;
-                        auto L = St->K2_GetActorLocation();
-                        if (!bWarmupBounds)
-                        {
-                            WarmupMin = WarmupMax = L;
-                            bWarmupBounds = true;
-                        }
-                        WarmupMin.X = fminf(WarmupMin.X, L.X); WarmupMin.Y = fminf(WarmupMin.Y, L.Y); WarmupMin.Z = fminf(WarmupMin.Z, L.Z);
-                        WarmupMax.X = fmaxf(WarmupMax.X, L.X); WarmupMax.Y = fmaxf(WarmupMax.Y, L.Y); WarmupMax.Z = fmaxf(WarmupMax.Z, L.Z);
-
-                    }
-                    Starts.Free();
-                    if (bWarmupBounds && !strcmp(StartName, "FortPlayerStartWarmup"))
-                    {
-                        const float Step = 1700.f;
-                        for (float GX = WarmupMin.X - 3000.f; GX <= WarmupMax.X + 3000.f; GX += Step)
-                            for (float GY = WarmupMin.Y - 3000.f; GY <= WarmupMax.Y + 3000.f; GY += Step)
-                            {
-                                if (rand() % 3 == 0)
-                                    continue;
-                                FVector Probe{ GX + (float)((rand() % 900) - 450), GY + (float)((rand() % 900) - 450), 0.f };
-                                auto Ground = UFortKismetLibrary::FindGroundLocationAt(UWorld::GetWorld(), nullptr, Probe, WarmupMax.Z + 6000.f, WarmupMin.Z - 6000.f, FName(L"FortDynamicMeshPhysics"));
-                                if (Ground.Z < WarmupMin.Z - 1500.f || Ground.Z > WarmupMax.Z + 4000.f)
-                                    continue;
-                                Probe.Z = Ground.Z + 40.f;
-                                auto TG = FloorTG;
-                                UFortLootPackage::SpawnLoot(TG, Probe);
-                            }
-                    }
-                }
-            int floorsSeen = 0, nearChest = 0;
-            for (auto& F : Floors)
-            {
-                if (!F || F->bPlayerPlaced || F->bDestroyed)
-                    continue;
-                floorsSeen++;
-
-                FVector Origin{}, Extent{};
-                F->GetActorBounds(false, &Origin, &Extent, false);
-                if (Extent.X < 100.f || Extent.Y < 100.f)
-                    continue;
-
-                bool bSpawnIsland = bWarmupBounds &&
-                    Origin.X > WarmupMin.X - 8000.f && Origin.X < WarmupMax.X + 8000.f &&
-                    Origin.Y > WarmupMin.Y - 8000.f && Origin.Y < WarmupMax.Y + 8000.f &&
-                    Origin.Z > WarmupMin.Z - 3000.f && Origin.Z < WarmupMax.Z + 5000.f;
-                if (bSpawnIsland)
-                {
-                    auto sx = (unsigned long long)(long long)llround(Origin.X / 900.) & 0x1FFFFF;
-                    auto sy = (unsigned long long)(long long)llround(Origin.Y / 900.) & 0x1FFFFF;
-                    auto sz = (unsigned long long)(long long)llround(Origin.Z / 300.) & 0x1FFFFF;
-                    if (!SynthDone.insert((1ull << 62) | (sx << 42) | (sy << 21) | sz).second)
-                        continue;
-                    if (((sx * 73856093ull) ^ (sy * 19349663ull) ^ (sz * 83492791ull)) % 2 == 0)
-                        continue;
-                    Origin.X += (float)((rand() % 100) - 50);
-                    Origin.Y += (float)((rand() % 100) - 50);
-                    Origin.Z += Extent.Z + 40.f;
-                    auto TG = FloorTG;
-                    UFortLootPackage::SpawnLoot(TG, Origin);
-                    synth++;
-                    continue;
-                }
-
-                if (bSynthCapped || synth >= 500)
-                    continue;
-
-                auto qx = (unsigned long long)(long long)llround(Origin.X / 1500.) & 0x1FFFFF;
-                auto qy = (unsigned long long)(long long)llround(Origin.Y / 1500.) & 0x1FFFFF;
-                auto qz = (unsigned long long)(long long)llround(Origin.Z / 400.) & 0x1FFFFF;
-                if (!SynthDone.insert((1ull << 63) | (qx << 42) | (qy << 21) | qz).second)
-                    continue;
-                if (((qx * 73856093ull) ^ (qy * 19349663ull) ^ (qz * 83492791ull)) % 5 < 2)
-                    continue;
-                bool bNearChest = false;
-                for (auto& CL : ChestLocs)
-                    if (fabs(CL.Z - Origin.Z) < 300.f && (CL.X - Origin.X) * (CL.X - Origin.X) + (CL.Y - Origin.Y) * (CL.Y - Origin.Y) < 700.f * 700.f)
-                    {
-                        bNearChest = true;
-                        break;
-                    }
-                if (bNearChest)
-                {
-                    nearChest++;
-                    continue;
-                }
-
-                Origin.X += (float)((rand() % 200) - 100);
-                Origin.Y += (float)((rand() % 200) - 100);
-                Origin.Z += Extent.Z + 40.f;
-
-                auto TG = FloorTG;
-                UFortLootPackage::SpawnLoot(TG, Origin);
-                synth++;
-            }
-            static int floorLogs = 0;
-            if (floorLogs++ < 5)
-                BORON_LOG("[Boron][Loot] map-floor anchors: floors=%d usable=%d spawned=%d nearChest=%d chests=%zu total=%zu\n", Floors.Num(), floorsSeen, synth, nearChest, ChestLocs.size(), SynthDone.size());
-            Floors.Free();
-        }
-        else if (FloorTG.ComparisonIndex && !bSynthCapped)
-            for (auto& C : AllContainers)
-            {
-                if (synth >= 150)
-                    break;
-
-                if (!C || !AnchorClasses.count((const void*)C->Class))
-                    continue;
-
-                auto Loc = C->K2_GetActorLocation();
-                auto qx = (unsigned long long)(long long)llround(Loc.X / 100.) & 0x1FFFFF;
-                auto qy = (unsigned long long)(long long)llround(Loc.Y / 100.) & 0x1FFFFF;
-                auto qz = (unsigned long long)(long long)llround(Loc.Z / 100.) & 0x1FFFFF;
-                if (!SynthDone.insert((qx << 42) | (qy << 21) | qz).second)
-                    continue;
-
-                auto ang = (float)rand() * 0.00019175345f;
-                Loc.X += cosf(ang) * 250.f;
-                Loc.Y += sinf(ang) * 250.f;
-                Loc.Z += 40.f;
-
-                auto TG = FloorTG;
-                UFortLootPackage::SpawnLoot(TG, Loc);
-                synth++;
-            }
-
-        AllContainers.Free();
-    }
-
-    for (auto Cls : LootClasses)
-    {
-        TArray<ABuildingContainer*> Containers;
-        Utils::GetAll<ABuildingContainer>(Cls, Containers);
-
-        int fresh = 0;
-        for (auto& Container : Containers)
-        {
-            if (!Container)
-                continue;
-
-            auto Loc = Container->K2_GetActorLocation();
-            auto qx = (unsigned long long)(long long)llround(Loc.X / 100.) & 0x1FFFFF;
-            auto qy = (unsigned long long)(long long)llround(Loc.Y / 100.) & 0x1FFFFF;
-            auto qz = (unsigned long long)(long long)llround(Loc.Z / 100.) & 0x1FFFFF;
-            auto Key = (qx << 42) | (qy << 21) | qz;
-
-            if (!DoneLocs.insert(Key).second)
-                continue;
-
-            Container->K2_DestroyActor();
-            fresh++;
-        }
-        Containers.Free();
-    }
-
-    {
-        static const UClass* GoldenLavaClass = nullptr;
-        static bool MeltProbed = false;
-
-        if (!MeltProbed)
-        {
-            MeltProbed = true;
-            GoldenLavaClass = FindClass("DSA_BR_Ch5S2_GoldenLava_C");
-
-            auto MeltMutatorClass = FindClass("FortAthenaMutator_Melt");
-            auto AbilitySetClass = FindClass("FortAbilitySet");
-
-            BORON_LOG("[Boron][Melt] mutatorClass=%p goldenLavaClass=%p\n", (void*)MeltMutatorClass, (void*)GoldenLavaClass);
-
-            if (AbilitySetClass)
-                for (int i = 0; i < TUObjectArray::Num(); i++)
-                {
-                    auto Obj = TUObjectArray::GetObjectByIndex(i);
-
-                    if (!Obj || Obj->IsDefaultObject() || !Obj->IsA(AbilitySetClass))
-                        continue;
-
-                    auto nm = Obj->Name.ToString();
-
-                    if (!strstr(nm.c_str(), "Melt") && !strstr(nm.c_str(), "Lava") && !strstr(nm.c_str(), "Surface")
-                        && !strstr(nm.c_str(), "Clamber") && !strstr(nm.c_str(), "Dash") && !strstr(nm.c_str(), "Hurdle"))
-                        continue;
-
-                    auto Pkg = Obj->Outer;
-                    auto Outer2 = Pkg ? Pkg->Outer : nullptr;
-
-                    BORON_LOG("[Boron][Melt] set %s outer=%s outer2=%s\n", nm.c_str(),
-                           Pkg ? Pkg->Name.ToString().c_str() : "none",
-                           Outer2 ? Outer2->Name.ToString().c_str() : "none");
-                }
-        }
-
-        if (GoldenLavaClass)
-        {
-            int live = 0;
-
-            for (int i = 0; i < TUObjectArray::Num(); i++)
-            {
-                auto Obj = TUObjectArray::GetObjectByIndex(i);
-
-                if (Obj && !Obj->IsDefaultObject() && Obj->Class == GoldenLavaClass)
-                    live++;
-            }
-
-            BORON_LOG("[Boron][Melt] wave %d live GoldenLava actors=%d\n", wave, live);
-        }
-    }
-
-    if (auto Took = GetTickCount64() - WaveStart; Took >= 5)
-        BORON_LOG("[Boron][Perf] floor-loot wave %d took=%llums\n", wave, (unsigned long long)Took);
+    QueryPerformanceCounter(&End);
+    if (auto Took = (double)(End.QuadPart - Start.QuadPart) * 1000.0 / (double)Freq.QuadPart; Took >= 4.0)
+        BORON_LOG("[Boron][Perf] floor-loot slice took=%.2fms destroys=%d spawns=%d\n", Took, Destroys, Spawns);
 }
 
 void AFortGameMode::TickCH5PickupDummies()
