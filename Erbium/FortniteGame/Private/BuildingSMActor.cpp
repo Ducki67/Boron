@@ -650,7 +650,9 @@ void ABuildingSMActor::PostLoadHook()
             for (int32 Off = 0x100; DataStruct && BuildingClass && Off < 0x300; Off += 8)
                 if (*(UObject**)(BuildingClass + Off) == DataStruct)
                 {
-                    SparseClassDataOffset = Off - 8;
+                    auto ModBase = (uint64)Memcury::PE::GetModuleBase();
+                    auto InModule = [&](int32 O) { auto V = *(uint64*)(BuildingClass + O); return !V || (V >= ModBase && V < ModBase + 0x20000000); };
+                    SparseClassDataOffset = InModule(Off - 8) && !InModule(Off + 8) ? Off + 8 : Off - 8;
                     break;
                 }
             BORON_LOG("[Boron][Init] SparseClassData struct=%p offset=0x%x data=%p\n", (void*)DataStruct, SparseClassDataOffset, SparseClassDataOffset ? *(void**)(BuildingClass + SparseClassDataOffset) : nullptr);
@@ -676,6 +678,8 @@ void ABuildingSMActor::PostLoadHook()
         OnDamageServerAddr = Memcury::PE::GetModuleBase() + 0x94C7EE0;
     else if (Offsets::FortniteCL == 41588354)
         OnDamageServerAddr = Memcury::PE::GetModuleBase() + 0xC581838;
+    else if (Offsets::FortniteCL == 40085084)
+        OnDamageServerAddr = Memcury::PE::GetModuleBase() + 0xCB9475C;
 
     Hooking::Hook(OnDamageServerAddr, OnDamageServer, OnDamageServerOG);
 

@@ -464,10 +464,14 @@ void Main()
     if (Offsets::Is3300())
     {
         auto Base = Memcury::PE::GetModuleBase();
-        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x442A8F8), 0xC3);
-        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x442A884), 0xC3);
-        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x54B31F0), 0xC3);
-        Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x31A0C7A), 0xEB);
+        if (Offsets::Cl3300(0x442A8F8))
+            Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x442A8F8), 0xC3);
+        if (Offsets::Cl3300(0x442A884))
+            Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x442A884), 0xC3);
+        if (Offsets::Cl3300(0x54B31F0))
+            Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x54B31F0), 0xC3);
+        if (Offsets::Cl3300(0x31A0C7A))
+            Hooking::Patch<uint8_t>(Base + Offsets::Cl3300(0x31A0C7A), 0xEB);
         if (Offsets::Cl3300(0x2DD27A8))
             Hooking::Hook(Base + Offsets::Cl3300(0x2DD27A8), SetHeroLoadoutWeak, SetHeroLoadoutWeakOG);
     }

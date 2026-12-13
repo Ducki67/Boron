@@ -104,10 +104,18 @@ static void FinishPickup(AFortPickupAthena* Pickup, AFortPlayerPawnAthena* Pawn,
 }
 
 int64* CH6StackSize(FFortItemEntry* Entry);
+void* CH6AddComponent(FFortItemEntry* Entry, const char* StructName, UObject** Cache, int32 Size);
 static int CH6MergeStack(AFortInventory* Inv, const UFortItemDefinition* Def, int MaxStack, int Incoming, int64* OutHave)
 {
     auto ItemP = MaxStack > 1 ? Inv->Inventory.ItemInstances.Search([&](UFortWorldItem* e) { return e->ItemEntry.ItemDefinition == Def; }) : nullptr;
     int64* Have = ItemP ? CH6StackSize(&(*ItemP)->ItemEntry) : nullptr;
+    static UObject* StackCache = nullptr;
+    if (ItemP && !Have && Offsets::FortniteCL == 40085084)
+    {
+        Have = (int64*)CH6AddComponent(&(*ItemP)->ItemEntry, "ItemComponentData_StackSize", &StackCache, sizeof(int64));
+        if (Have)
+            *Have = 1;
+    }
     if (Have && *Have < MaxStack)
     {
         int Add = (int)(MaxStack - *Have) < Incoming ? (int)(MaxStack - *Have) : Incoming;
@@ -115,7 +123,10 @@ static int CH6MergeStack(AFortInventory* Inv, const UFortItemDefinition* Def, in
         auto RepEntry = Inv->Inventory.ReplicatedEntries.Search([&](FFortItemEntry& e) { return e.ItemDefinition == Def; }, FFortItemEntry::Size());
         if (RepEntry)
         {
-            if (auto RepStack = CH6StackSize(RepEntry))
+            auto RepStack = CH6StackSize(RepEntry);
+            if (!RepStack && Offsets::FortniteCL == 40085084)
+                RepStack = (int64*)CH6AddComponent(RepEntry, "ItemComponentData_StackSize", &StackCache, sizeof(int64));
+            if (RepStack)
                 *RepStack = *Have;
             Inv->Inventory.MarkItemDirty(*RepEntry);
         }

@@ -1078,6 +1078,9 @@ namespace SDK
         if (Offsets::CastFlags)
             return DecryptValue(*(uint64_t*)(__int64(this) + Offsets::CastFlags), Crypto.CastFlagsRotate, Crypto.CastFlagsSubtract);
 
+        if (Offsets::bEncryptedObjectArray)
+            return ~0ull;
+
         static int32 Offset = 0;
         if (Offset == 0)
         {

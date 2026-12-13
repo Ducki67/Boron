@@ -217,7 +217,12 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
                 CoCreateGuid((GUID*)&EntryID);
         }
 
-        if (Def->IsA<UFortWeaponRangedItemDefinition>())
+        if (Def->IsA<UFortWeaponRangedItemDefinition>() && Offsets::FortniteCL == 40085084)
+        {
+            auto Stats = LoadedAmmo >= 0 ? nullptr : GetStats((UFortWeaponItemDefinition*)Def);
+            CH6Item->ItemEntry.LoadedAmmo = LoadedAmmo >= 0 ? LoadedAmmo : (Stats ? Stats->ClipSize : 0);
+        }
+        else if (Def->IsA<UFortWeaponRangedItemDefinition>())
             CH6Item->ItemEntry.LoadedAmmo = LoadedAmmo >= 0 ? LoadedAmmo : ((int32 (*)(UFortWorldItem*))CH6Item->Vft[Offsets::IsSeason34() ? 0x7F : 0x82])(CH6Item);
         else if (Offsets::IsSeason34() && Def->IsA<UFortGadgetItemDefinition>())
             if (auto GadgetWeapon = (UFortWeaponItemDefinition*)((UFortGadgetItemDefinition*)Def)->GetWeaponItemDefinition())
@@ -227,8 +232,8 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
             ApplyGadgetAttributesCH6(Def, Owner);
 
         auto& CH6Rep = this->Inventory.ReplicatedEntries.Add(CH6Item->ItemEntry, FFortItemEntry::Size());
-        if (Offsets::FortniteCL == 39768313 || Offsets::IsSeason34())
-            ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + (Offsets::FortniteCL == 41753727 ? 0x4371F38 : Offsets::FortniteCL == 41588354 ? 0x4A8A8BC : 0x3B1BA38)))(&CH6Rep, &CH6Item->ItemEntry);
+        if (Offsets::FortniteCL == 39768313 || Offsets::IsItemShape34())
+            ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + (Offsets::FortniteCL == 41753727 ? 0x4371F38 : Offsets::FortniteCL == 41588354 ? 0x4A8A8BC : Offsets::FortniteCL == 40085084 ? 0x43DA988 : 0x3B1BA38)))(&CH6Rep, &CH6Item->ItemEntry);
         this->Inventory.ItemInstances.Add(CH6Item);
 
         if (updateInventory)
@@ -538,7 +543,18 @@ uint64_t ClearAbility_;
 void AFortInventory::RemoveWeaponAbilities(AActor* Weapon__Uncasted)
 {
     auto Weapon = (AFortWeapon*)Weapon__Uncasted;
-    auto ClearAbility = (void (*)(UAbilitySystemComponent*, FGameplayAbilitySpecHandle&))ClearAbility_;
+    auto ClearAbility = [](UAbilitySystemComponent* Asc, FGameplayAbilitySpecHandle& Handle)
+    {
+        if (!Asc)
+            return;
+        if (ClearAbility_)
+            return ((void (*)(UAbilitySystemComponent*, FGameplayAbilitySpecHandle&))ClearAbility_)(Asc, Handle);
+        static UFunction* ClearAbilityFn = nullptr;
+        if (!ClearAbilityFn)
+            ClearAbilityFn = Asc->GetFunction("ClearAbility");
+        if (ClearAbilityFn)
+            Asc->ProcessEvent(ClearAbilityFn, &Handle);
+    };
     auto PlayerController = (AFortPlayerControllerAthena*)((AFortPlayerPawnAthena*)Weapon->Instigator)->Controller;
     if (!PlayerController)
         return;
@@ -791,13 +807,13 @@ struct FRawInstancedStruct
 
 void* CH6Component(FFortItemEntry* Entry, const char* StructName, UObject** Cache)
 {
-    if (!Entry || (Offsets::FortniteCL != 39768313 && !Offsets::IsSeason34()))
+    if (!Entry || (Offsets::FortniteCL != 39768313 && !Offsets::IsItemShape34()))
         return nullptr;
     if (!*Cache)
         *Cache = (UObject*)FindStruct(StructName);
     if (!*Cache)
         return nullptr;
-    auto& List = *(TArray<FRawInstancedStruct>*)((uint8*)Entry + (Offsets::IsSeason34() ? 0x28 : 0x30));
+    auto& List = *(TArray<FRawInstancedStruct>*)((uint8*)Entry + (Offsets::IsItemShape34() ? 0x28 : 0x30));
     for (int i = 0; i < List.Num(); i++)
     {
         auto& Data = List[i];
@@ -811,11 +827,11 @@ void* CH6AddComponent(FFortItemEntry* Entry, const char* StructName, UObject** C
 {
     if (auto Existing = CH6Component(Entry, StructName, Cache))
         return Existing;
-    if (!Entry || !*Cache || (Offsets::FortniteCL != 39768313 && !Offsets::IsSeason34()))
+    if (!Entry || !*Cache || (Offsets::FortniteCL != 39768313 && !Offsets::IsItemShape34()))
         return nullptr;
     auto Memory = FMemory::Malloc<uint8>(Size, 8);
     memset(Memory, 0, Size);
-    auto& List = *(TArray<FRawInstancedStruct>*)((uint8*)Entry + (Offsets::IsSeason34() ? 0x28 : 0x30));
+    auto& List = *(TArray<FRawInstancedStruct>*)((uint8*)Entry + (Offsets::IsItemShape34() ? 0x28 : 0x30));
     List.Add(FRawInstancedStruct{ *Cache, Memory });
     static int Logged = 0;
     if (Logged++ < 10)
@@ -889,7 +905,7 @@ static AFortPickupAthena* SpawnPickupCH6(FVector Loc, const UFortItemDefinition*
     }
     if (auto SourceLoaded = Ret && SourceEntry ? CH6LoadedAmmo(SourceEntry) : nullptr)
         Ret->PrimaryPickupItemEntry.LoadedAmmo = *SourceLoaded;
-    else if (Ret && !SourceEntry && Offsets::IsSeason34() && ItemDefinition->IsA<UFortWeaponRangedItemDefinition>())
+    else if (Ret && !SourceEntry && Offsets::IsItemShape34() && ItemDefinition->IsA<UFortWeaponRangedItemDefinition>())
         if (auto Stats = AFortInventory::GetStats((UFortWeaponItemDefinition*)ItemDefinition))
             Ret->PrimaryPickupItemEntry.LoadedAmmo = Stats->ClipSize;
     if (Ret && Pawn && SourceTypeFlag == EFortPickupSourceTypeFlag::GetPlayer())

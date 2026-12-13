@@ -83,6 +83,11 @@ static int ExecFilter(EXCEPTION_POINTERS* ep)
 
     gLastExecStackN = 0;
     CONTEXT ctx = *ep->ContextRecord;
+    if (!ctx.Rip && ctx.Rsp)
+    {
+        ctx.Rip = *(DWORD64*)ctx.Rsp;
+        ctx.Rsp += 8;
+    }
     while (gLastExecStackN < 10 && ctx.Rip)
     {
         gLastExecStack[gLastExecStackN++] = ctx.Rip;
@@ -1512,7 +1517,7 @@ void AFortPlayerControllerAthena::ServerExecuteInventoryItem_(UObject* Context, 
         {
             auto OldGuid = CurrentWeap->ItemEntryGuid;
             auto OldEntry = PC->WorldInventory->Inventory.ReplicatedEntries.Search([&](FFortItemEntry& en) { return en.ItemGuid == OldGuid; }, FFortItemEntry::Size());
-            if (Offsets::IsSeason34() && OldEntry)
+            if (Offsets::IsItemShape34() && OldEntry)
             {
                 static UObject* OldLoadedCache = nullptr;
                 auto OldItem = PC->WorldInventory->Inventory.ItemInstances.Search([&](UFortWorldItem* it) { return it->ItemEntry.ItemGuid == OldGuid; });
@@ -1626,7 +1631,7 @@ void AFortPlayerControllerAthena::ServerExecuteInventoryItem_(UObject* Context, 
                 BORON_LOG("[Boron][MME] drill equip registry=%p regSet=%d regMap=%d pawnMap=%d moveComp=%s\n", (void*)Registry, SetNum, MapNum, PawnMapNum, NativePawn->CharacterMovement && NativePawn->CharacterMovement->Class ? NativePawn->CharacterMovement->Class->Name.ToString().c_str() : "null");
             }
         }
-        if ((Offsets::FortniteCL == 39768313 || Offsets::IsSeason34()) && NativeCW && NativeCW->IsA(AFortWeaponRanged::StaticClass()) && ((AFortWeaponRanged*)NativeCW)->HasAmmoCount())
+        if ((Offsets::FortniteCL == 39768313 || Offsets::IsItemShape34()) && NativeCW && NativeCW->IsA(AFortWeaponRanged::StaticClass()) && ((AFortWeaponRanged*)NativeCW)->HasAmmoCount())
         {
             auto NewWeap = (AFortWeaponRanged*)NativeCW;
             auto NewGuid = NewWeap->ItemEntryGuid;
@@ -1658,10 +1663,11 @@ void AFortPlayerControllerAthena::ServerExecuteInventoryItem_(UObject* Context, 
             if (!eqOk && gLastExecStackN && !loggedEquipStack)
             {
                 loggedEquipStack = true;
-                BORON_LOG("[Boron][Equip] fault stack (rva):");
-                for (int si = 0; si < gLastExecStackN; si++)
-                    printf(" %llX", (unsigned long long)(gLastExecStack[si] - imgBase));
-                printf("\n");
+                char StackText[256] = {};
+                int Used = 0;
+                for (int si = 0; si < gLastExecStackN && Used < 230; si++)
+                    Used += sprintf_s(StackText + Used, sizeof(StackText) - Used, " %llX", (unsigned long long)(gLastExecStack[si] - imgBase));
+                BORON_LOG("[Boron][Equip] fault stack (rva):%s\n", StackText);
             }
         }
 

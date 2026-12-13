@@ -2938,7 +2938,7 @@ void AFortGameMode::FinishWorldInitialization(AFortGameMode* _this, AActor* Worl
     std::unordered_map<const UObject*, uint8> GFDStates;
     uint8 ActiveState = 0;
     int ActiveLootGFDs = 0;
-    if (Offsets::FortniteCL == 39768313 || Offsets::IsSeason34())
+    if (Offsets::FortniteCL == 39768313 || Offsets::FortniteCL == 40085084 || Offsets::IsSeason34())
     {
         auto StateMachineClass = FindClass("GameFeaturePluginStateMachine");
         for (int i = 0; StateMachineClass && i < TUObjectArray::Num(); i++)
@@ -2947,7 +2947,22 @@ void AFortGameMode::FinishWorldInitialization(AFortGameMode* _this, AActor* Worl
             if (!Object || !Object->Class || Object->IsDefaultObject() || !Object->IsA(StateMachineClass))
                 continue;
             auto State = *(uint8*)(__int64(Object) + 0x28);
-            if (auto GFD = *(const UObject**)(__int64(Object) + (Offsets::IsSeason34() ? 0xD8 : 0xD0)))
+            const UObject* GFD = nullptr;
+            if (Offsets::FortniteCL == 40085084)
+            {
+                for (int Off : { 0xD8, 0xD0, 0xE0, 0xC8 })
+                {
+                    auto Candidate = *(const UObject**)(__int64(Object) + Off);
+                    if (Candidate && !IsBadReadPtr(Candidate, 0x30) && Candidate->Class && GameFeatureDataClass && Candidate->IsA(GameFeatureDataClass))
+                    {
+                        GFD = Candidate;
+                        break;
+                    }
+                }
+            }
+            else
+                GFD = *(const UObject**)(__int64(Object) + (Offsets::IsSeason34() ? 0xD8 : 0xD0));
+            if (GFD)
                 GFDStates[GFD] = State;
             if (State > ActiveState)
                 ActiveState = State;
@@ -2983,7 +2998,7 @@ void AFortGameMode::FinishWorldInitialization(AFortGameMode* _this, AActor* Worl
         return Path.substr(Start, End == std::string::npos ? std::string::npos : End - Start);
     };
     bool bCurrentSeasonLoot = wcsstr(FConfig::Playlist, L"/BRPlaylists/") != nullptr;
-    if (Playlist && (Offsets::FortniteCL == 39768313 || Offsets::IsSeason34()))
+    if (Playlist && (Offsets::FortniteCL == 39768313 || Offsets::FortniteCL == 40085084 || Offsets::IsSeason34()))
         for (auto ListName : { "GameFeaturePluginURLsToLoad", "BuiltInGameFeaturePluginsToLoad" })
         {
             auto ListOffset = Playlist->GetOffset(ListName);
@@ -3032,12 +3047,12 @@ void AFortGameMode::FinishWorldInitialization(AFortGameMode* _this, AActor* Worl
                 auto LTDFeatureData = VersionInfo.EngineVersion >= 5.3 ? LootTableDataUE53.LootTierData.Get() : LootTableData.LootTierData.Get();
                 auto LootPackageData = VersionInfo.EngineVersion >= 5.3 ? LootTableDataUE53.LootPackageData.Get() : LootTableData.LootPackageData.Get();
 
-                if (ActiveLootGFDs > 0 && (LTDFeatureData || LootPackageData))
+                if ((ActiveLootGFDs > 0 || Offsets::FortniteCL == 40085084) && (LTDFeatureData || LootPackageData))
                 {
                     auto It = GFDStates.find(Object);
                     int State = It != GFDStates.end() ? It->second : -1;
                     auto Plugin = PluginNameOf(Object);
-                    bool bSeason = bCurrentSeasonLoot && (Offsets::IsSeason34() ? Plugin == "LootCurrentSeason" : std::any_of(std::begin(CurrentSeasonPlugins), std::end(CurrentSeasonPlugins), [&](const char* Name) { return Plugin == Name; }));
+                    bool bSeason = bCurrentSeasonLoot && (Offsets::IsSeason34() || Offsets::FortniteCL == 40085084 ? Plugin == "LootCurrentSeason" : std::any_of(std::begin(CurrentSeasonPlugins), std::end(CurrentSeasonPlugins), [&](const char* Name) { return Plugin == Name; }));
                     bool bApplied = State == ActiveState || bSeason;
                     if (!bApplied)
                         continue;
@@ -3822,7 +3837,7 @@ void AFortGameMode::TickCH5PickupDummies()
             continue;
 
         static UObject* PickupLoadedCache = nullptr;
-        if (Offsets::IsSeason34() && Def->IsA<UFortWeaponRangedItemDefinition>() && !CH6Component(&P->PrimaryPickupItemEntry, "FortItemComponentData_LoadedAmmo", &PickupLoadedCache))
+        if (Offsets::IsItemShape34() && Def->IsA<UFortWeaponRangedItemDefinition>() && !CH6Component(&P->PrimaryPickupItemEntry, "FortItemComponentData_LoadedAmmo", &PickupLoadedCache))
             if (auto Stats = AFortInventory::GetStats((UFortWeaponItemDefinition*)Def))
                 P->PrimaryPickupItemEntry.LoadedAmmo = Stats->ClipSize;
         Dummy->ItemEntry.LoadedAmmo = P->PrimaryPickupItemEntry.LoadedAmmo;
