@@ -675,6 +675,14 @@ void Main()
                     alignas(16) uint8_t PluginDone[0x10] = {};
                     ((void (*)(void*, FString*, uint8_t, void*))(Base + GFSChangeState))(GFS, &PluginURL, 3, PluginDone);
                 }
+
+                if (Offsets::FortniteCL == 39082670)
+                {
+                    alignas(16) FString SourForkURL = L"file:../../../FortniteGame/Plugins/GameFeatures/SourFork/SourFork.uplugin";
+                    alignas(16) uint8_t SourForkDone[0x10] = {};
+                    ((void (*)(void*, FString*, uint8_t, void*))(Base + GFSChangeState))(GFS, &SourForkURL, 3, SourForkDone);
+                    BORON_LOG("[Boron][Godzilla] activated SourFork GFP\n");
+                }
             }
 
             if (Offsets::IsSeason34())
