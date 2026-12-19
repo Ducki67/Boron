@@ -2506,6 +2506,16 @@ void AFortPlayerControllerAthena::ServerAttemptInventoryDrop(UObject* Context, F
         int Drop = (Count <= 0 || Count > Have) ? Have : Count;
         auto PawnLoc = PlayerController->Pawn->K2_GetActorLocation();
         auto TossLoc = PawnLoc + PlayerController->Pawn->GetActorForwardVector() * 450.f + FVector(0, 0, 50);
+        auto DropWeap = PlayerController->MyFortPawn ? (AFortWeapon*)PlayerController->MyFortPawn->CurrentWeapon : nullptr;
+        if (DropWeap && DropWeap->ItemEntryGuid == Guid && DropWeap->IsA(AFortWeaponRanged::StaticClass()) && ((AFortWeaponRanged*)DropWeap)->HasAmmoCount())
+        {
+            static UObject* DropLoadedCache = nullptr;
+            auto Ammo = ((AFortWeaponRanged*)DropWeap)->AmmoCount;
+            if (auto Saved = (int32*)CH6Component(&Item->ItemEntry, "FortItemComponentData_LoadedAmmo", &DropLoadedCache))
+                *Saved = Ammo;
+            if (Offsets::Is3400())
+                Item->ItemEntry.LoadedAmmo = Ammo;
+        }
         AFortInventory::SpawnPickup(PawnLoc, Item->ItemEntry, EFortPickupSourceTypeFlag::GetPlayer(), EFortPickupSpawnSource::GetUnset(), PlayerController->MyFortPawn, Drop, true, true, true, nullptr, TossLoc);
         if (Drop >= Have)
             PlayerController->WorldInventory->Remove(Guid);

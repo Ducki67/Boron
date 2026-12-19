@@ -441,7 +441,7 @@ UFortWorldItem* AFortInventory::GiveItem(FFortItemEntry& entry, int Count, bool 
             Count = EntryStack ? (int)*EntryStack : 1;
         }
         auto Loaded = CH6LoadedAmmo(&entry);
-        return GiveItem(entry.ItemDefinition, Count, Loaded ? *Loaded : -1, 0, ShowPickupNoti, updateInventory);
+        return GiveItem(entry.ItemDefinition, Count, Loaded ? *Loaded : (Offsets::Is3400() && entry.LoadedAmmo > 0 ? entry.LoadedAmmo : -1), 0, ShowPickupNoti, updateInventory);
     }
 
     if (Count == -1)
