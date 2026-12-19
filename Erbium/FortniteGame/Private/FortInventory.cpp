@@ -217,7 +217,7 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
                 CoCreateGuid((GUID*)&EntryID);
         }
 
-        if (Def->IsA<UFortWeaponRangedItemDefinition>() && Offsets::FortniteCL == 40085084)
+        if (Def->IsA<UFortWeaponRangedItemDefinition>() && Offsets::Is3400())
         {
             auto Stats = LoadedAmmo >= 0 ? nullptr : GetStats((UFortWeaponItemDefinition*)Def);
             CH6Item->ItemEntry.LoadedAmmo = LoadedAmmo >= 0 ? LoadedAmmo : (Stats ? Stats->ClipSize : 0);
@@ -233,7 +233,7 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
 
         auto& CH6Rep = this->Inventory.ReplicatedEntries.Add(CH6Item->ItemEntry, FFortItemEntry::Size());
         if (Offsets::FortniteCL == 39768313 || Offsets::IsItemShape34())
-            ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + (Offsets::FortniteCL == 41753727 ? 0x4371F38 : Offsets::FortniteCL == 41588354 ? 0x4A8A8BC : Offsets::FortniteCL == 40085084 ? 0x43DA988 : 0x3B1BA38)))(&CH6Rep, &CH6Item->ItemEntry);
+            ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + (Offsets::FortniteCL == 41753727 ? 0x4371F38 : Offsets::FortniteCL == 41588354 ? 0x4A8A8BC : Offsets::FortniteCL == 40567068 ? 0x3E60A14 : Offsets::FortniteCL == 40085084 ? 0x43DA988 : 0x3B1BA38)))(&CH6Rep, &CH6Item->ItemEntry);
         this->Inventory.ItemInstances.Add(CH6Item);
 
         if (updateInventory)

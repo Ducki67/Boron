@@ -110,7 +110,7 @@ static int CH6MergeStack(AFortInventory* Inv, const UFortItemDefinition* Def, in
     auto ItemP = MaxStack > 1 ? Inv->Inventory.ItemInstances.Search([&](UFortWorldItem* e) { return e->ItemEntry.ItemDefinition == Def; }) : nullptr;
     int64* Have = ItemP ? CH6StackSize(&(*ItemP)->ItemEntry) : nullptr;
     static UObject* StackCache = nullptr;
-    if (ItemP && !Have && Offsets::FortniteCL == 40085084)
+    if (ItemP && !Have && Offsets::Is3400())
     {
         Have = (int64*)CH6AddComponent(&(*ItemP)->ItemEntry, "ItemComponentData_StackSize", &StackCache, sizeof(int64));
         if (Have)
@@ -124,7 +124,7 @@ static int CH6MergeStack(AFortInventory* Inv, const UFortItemDefinition* Def, in
         if (RepEntry)
         {
             auto RepStack = CH6StackSize(RepEntry);
-            if (!RepStack && Offsets::FortniteCL == 40085084)
+            if (!RepStack && Offsets::Is3400())
                 RepStack = (int64*)CH6AddComponent(RepEntry, "ItemComponentData_StackSize", &StackCache, sizeof(int64));
             if (RepStack)
                 *RepStack = *Have;

@@ -678,8 +678,8 @@ void ABuildingSMActor::PostLoadHook()
         OnDamageServerAddr = Memcury::PE::GetModuleBase() + 0x94C7EE0;
     else if (Offsets::FortniteCL == 41588354)
         OnDamageServerAddr = Memcury::PE::GetModuleBase() + 0xC581838;
-    else if (Offsets::FortniteCL == 40085084)
-        OnDamageServerAddr = Memcury::PE::GetModuleBase() + 0xCB9475C;
+    else if (Offsets::Is3400())
+        OnDamageServerAddr = Memcury::PE::GetModuleBase() + (Offsets::FortniteCL == 40567068 ? 0xC868090 : 0xCB9475C);
 
     Hooking::Hook(OnDamageServerAddr, OnDamageServer, OnDamageServerOG);
 

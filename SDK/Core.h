@@ -450,6 +450,26 @@ namespace SDK
             }
         }
 
+        static bool ProbeChildrenDecodedAt(const void* Struct, uint32_t Offset, uint32_t FunctionName)
+        {
+            __try
+            {
+                auto Child = (const uint8_t*)ReadFieldPtr(Struct, Offset);
+                if (!Child || ((uint64_t)Child >> 47) != 0)
+                    return false;
+
+                auto ChildClass = *(const uint8_t**)(Child + Offsets::UObjectClass);
+                if (!ChildClass || ((uint64_t)ChildClass >> 47) != 0)
+                    return false;
+
+                return *(const uint32_t*)(ChildClass + Offsets::UObjectName) == FunctionName;
+            }
+            __except (1)
+            {
+                return false;
+            }
+        }
+
         const UField* GetChildren() const
         {
             if (Offsets::FortniteCL == 41588354)
@@ -469,6 +489,37 @@ namespace SDK
                         }
                     }
                 }
+            }
+
+            if (Offsets::FortniteCL == 40567068)
+            {
+                static bool bProbed = false;
+                static bool bDecode = false;
+                static int Attempts = 0;
+                if (!bProbed && Attempts++ < 4096)
+                {
+                    static FName FunctionName(L"Function");
+                    for (uint32_t Candidate : { 0x58u, 0x48u, 0x50u, 0x60u, 0x68u, 0x70u, 0x78u, 0x80u, 0x90u, 0x98u })
+                    {
+                        if (ProbeChildrenAt(this, Candidate, *(uint32_t*)&FunctionName))
+                        {
+                            Offsets::Children = Candidate;
+                            bProbed = true;
+                            break;
+                        }
+                        if (ProbeChildrenDecodedAt(this, Candidate, *(uint32_t*)&FunctionName))
+                        {
+                            Offsets::Children = Candidate;
+                            bDecode = true;
+                            bProbed = true;
+                            break;
+                        }
+                    }
+                }
+                if (!bProbed)
+                    return nullptr;
+                if (bDecode)
+                    return (const UField*)ReadFieldPtr(this, Offsets::Children);
             }
 
             if (Offsets::Is3300() && !Offsets::Is3310())
@@ -1130,10 +1181,49 @@ namespace SDK
     class UEnum : public UField
     {
     public:
+        static bool ProbeEnumNamesAt(const void* Enum, uint32_t Offset)
+        {
+            __try
+            {
+                auto Arr = (const uint8_t*)Enum + Offset;
+                auto Data = *(const int64_t* const*)Arr;
+                auto Num = *(const int32_t*)(Arr + 8);
+                auto Max = *(const int32_t*)(Arr + 12);
+                if (!Data || ((uint64_t)Data >> 47) != 0 || Num < 1 || Num > 4096 || Max < Num || Max > 65536)
+                    return false;
+                if (Data[1] != 0)
+                    return false;
+                return Num < 2 || Data[3] > 0;
+            }
+            __except (1)
+            {
+                return false;
+            }
+        }
+
         int64 GetValue(const char* EnumMemberName) const
         {
             if (!this)
                 return -1;
+
+            if (Offsets::FortniteCL == 40567068)
+            {
+                static bool bProbed = false;
+                if (!bProbed)
+                {
+                    for (uint32_t Candidate : { 0x40u, 0x30u, 0x48u, 0x50u, 0x58u, 0x60u, 0x68u, 0x38u })
+                    {
+                        if (ProbeEnumNamesAt(this, Candidate))
+                        {
+                            Offsets::UEnumNames = Candidate;
+                            bProbed = true;
+                            break;
+                        }
+                    }
+                    if (!bProbed)
+                        return -1;
+                }
+            }
 
             auto Names = *(TArray<TPair<FName, int64>>*)(__int64(this) + Offsets::UEnumNames);
 

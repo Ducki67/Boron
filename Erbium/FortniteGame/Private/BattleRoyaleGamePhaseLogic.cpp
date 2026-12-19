@@ -216,6 +216,7 @@ static uint64_t InjectLevelRva()
     case 38773622: return 0x1016E530;
     case 39082670: return 0x1002ECDC;
     case 40085084: return 0xF6E29EC;
+    case 40567068: return 0xF357F54;
     case 39768313: return 0xFBAAB0C;
     case 41588354: return 0xEF8AC58;
     case 41753727: return 0xF94C31C;
