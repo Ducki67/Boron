@@ -393,6 +393,42 @@ static void ServerAcknowledgePossession_Impl(AFortPlayerControllerAthena* Player
         {
             BORON_LOG("[Boron][Loadout] possession #%d Num=%d pawn=%p (loadout re-gives when Num==0)\n", posn, Num, (void*)Pawn);
 
+            if (Offsets::Is3400())
+            {
+                auto MachineClass = FindClass("GameFeaturePluginStateMachine");
+                auto FeatureClass = FindClass("FortGameFeatureData");
+                int Active = 0, Machines = 0;
+                for (int i = 0; MachineClass && FeatureClass && i < TUObjectArray::Num(); i++)
+                {
+                    auto Object = TUObjectArray::GetObjectByIndex(i);
+                    if (!Object || !Object->Class || Object->IsDefaultObject() || !Object->IsA(MachineClass))
+                        continue;
+                    auto State = *(uint8*)(__int64(Object) + 0x28);
+                    Machines++;
+                    Active += State == 36;
+                    for (int Off : { 0xD8, 0xD0, 0xE0, 0xC8 })
+                    {
+                        auto Feature = *(const UObject**)(__int64(Object) + Off);
+                        if (!Feature || IsBadReadPtr(Feature, 0x30) || !Feature->Class || !Feature->IsA(FeatureClass))
+                            continue;
+                        auto Name = Feature->Outer ? Feature->Outer->Name.ToString() : Feature->Name.ToString();
+                        for (auto Wanted : { "/MovementModeExtensionHelpers/", "/TacticalSprintGame/", "/ClamberingContent/", "/Sliding/", "/SlideImpulse/", "/LootCurrentSeason/" })
+                            if (strstr(Name.c_str(), Wanted))
+                                BORON_LOG("[Boron][MoveGFP] state %s = %d (36 = active)\n", Wanted, (int)State);
+                        break;
+                    }
+                }
+                BORON_LOG("[Boron][MoveGFP] %d of %d plugins active\n", Active, Machines);
+
+                for (auto Name : { "TacticalSprintControllerComponent_C", "TacticalSprintEnergyComponent_C", "PlayerClamberingComponent_C", "BP_FortControllerComponent_Sliding_C" })
+                {
+                    auto ComponentClass = FindClass(Name);
+                    BORON_LOG("[Boron][MoveGFP] %s class=%d onController=%d onPawn=%d\n", Name, (int)(ComponentClass != nullptr),
+                              (int)(ComponentClass && PlayerController->GetComponentByClass((UClass*)ComponentClass) != nullptr),
+                              (int)(ComponentClass && FortPawn->GetComponentByClass((UClass*)ComponentClass) != nullptr));
+                }
+            }
+
             BORON_LOG("[Boron][MME] pawn=%p registeredLogic=%d activeExt=%p moveComp=%p\n",
                    (void*)FortPawn,
                    FortPawn->HasRegisteredMovementModeExtentionLogic() ? FortPawn->RegisteredMovementModeExtentionLogic.Num() : -1,
@@ -547,6 +583,29 @@ static void ServerAcknowledgePossession_Impl(AFortPlayerControllerAthena* Player
         auto InitializePlayerGameplayAbilities = (void (*&)(const IInterface*))InitializePlayerGameplayAbilities_;
 
         InitializePlayerGameplayAbilities(Interface);
+
+        if (Offsets::Is3400())
+        {
+            auto ASC = PlayerController->PlayerState->AbilitySystemComponent;
+            bool bHasTacticalSprint = false;
+            int Granted = ASC ? ASC->ActivatableAbilities.Items.Num() : 0;
+            for (int i = 0; i < Granted; i++)
+            {
+                auto Ability = ASC->ActivatableAbilities.Items.Get(i, FGameplayAbilitySpec::Size()).Ability;
+                if (Ability && ((UObject*)Ability)->Name.ToString().find("TacticalSprint") != std::string::npos)
+                    bHasTacticalSprint = true;
+            }
+            BORON_LOG("[Boron][Abilities] native init granted=%d tacticalSprint=%d\n", Granted, (int)bHasTacticalSprint);
+
+            if (ASC && !bHasTacticalSprint)
+                for (auto Path : { L"/TacticalSprintGame/Gameplay/AS_TacticalSprint.AS_TacticalSprint", L"/SlideImpulse/Gameplay/AS_SlideImpulse.AS_SlideImpulse" })
+                    if (auto Set = FindObject<UFortAbilitySet>(Path))
+                    {
+                        Set->AddToRoot();
+                        ASC->GiveAbilitySet(Set);
+                        BORON_LOG("[Boron][Abilities] native init missed it, granted %ls\n", Path);
+                    }
+        }
     }
     else
     {
@@ -1450,6 +1509,15 @@ static bool GuardedEquip(AFortPlayerPawnAthena* Pawn, const UFortWeaponItemDefin
     return ok;
 }
 
+static AActor* ReadOffhandWeapon(UObject* Offhand, uint32 Offset)
+{
+    if (!Offhand || Offset == (uint32)-1)
+        return nullptr;
+
+    auto Address = __int64(Offhand) + Offset;
+    return Offsets::Is3400() ? *(AActor**)Address : (AActor*)((TWeakObjectPtr<AActor>*)Address)->Get();
+}
+
 static bool GuardedServerExecute(void* Fn, void* Def, void* Item, void* PC, bool* Ret)
 {
     FCrashReporter::bSEHGuard = true;
@@ -1548,7 +1616,7 @@ void AFortPlayerControllerAthena::ServerExecuteInventoryItem_(UObject* Context, 
         auto NativeCW = NativePawn->CurrentWeapon;
 
         WeaponMods::Reapply((AFortWeapon*)NativeCW);
-        if (Offsets::IsSeason34() && NativeCW && NativeCW->Class && NativeCW->Class->Name.ToString().find("DualWield") != std::string::npos)
+        if (Offsets::IsItemShape34() && NativeCW && NativeCW->Class && NativeCW->Class->Name.ToString().find("DualWield") != std::string::npos)
         {
             static auto OffhandClass = FindClass("FortOffhandComponent");
             auto Offhand = OffhandClass ? NativePawn->GetComponentByClass((UClass*)OffhandClass) : nullptr;
@@ -1571,18 +1639,17 @@ void AFortPlayerControllerAthena::ServerExecuteInventoryItem_(UObject* Context, 
             if (Offhand)
             {
                 static auto CurOffhandOff = Offhand->GetOffset("CurrentEquippedOffhandWeapon");
-                auto CurOffhand = (TWeakObjectPtr<AActor>*)(__int64(Offhand) + CurOffhandOff);
-                if (CurOffhandOff != (uint32)-1 && !CurOffhand->Get())
+                if (CurOffhandOff != (uint32)-1 && !ReadOffhandWeapon(Offhand, CurOffhandOff))
                 {
                     static UObject* LinkRuntimeCache = nullptr;
                     auto PrimaryItem = PC->WorldInventory->Inventory.ItemInstances.Search([&](UFortWorldItem* it) { return it->ItemEntry.ItemGuid == RequestedGuid; });
                     auto LinkedGuid = PrimaryItem ? (FGuid*)CH6Component(&(*PrimaryItem)->ItemEntry, "FortItemComponentData_ItemLinkingRuntime", &LinkRuntimeCache) : nullptr;
                     auto LinkedItem = LinkedGuid ? PC->WorldInventory->Inventory.ItemInstances.Search([&](UFortWorldItem* it) { return it->ItemEntry.ItemGuid == *LinkedGuid; }) : nullptr;
-                    if (LinkedItem)
-                        ((void (*)(UActorComponent*, UFortWorldItem*))(Memcury::PE::GetModuleBase() + 0xD167034))(Offhand, *LinkedItem);
-                    BORON_LOG("[Boron][DualWield] EquipOffhandItem linked=%p offhandWeapon=%p\n", LinkedItem ? (void*)*LinkedItem : nullptr, (void*)CurOffhand->Get());
+                    if (LinkedItem && Offsets::EquipOffhandItem())
+                        ((void (*)(UActorComponent*, UFortWorldItem*))(Memcury::PE::GetModuleBase() + Offsets::EquipOffhandItem()))(Offhand, *LinkedItem);
+                    BORON_LOG("[Boron][DualWield] EquipOffhandItem linked=%p offhandWeapon=%p\n", LinkedItem ? (void*)*LinkedItem : nullptr, (void*)ReadOffhandWeapon(Offhand, CurOffhandOff));
                 }
-                auto OffhandActor = CurOffhandOff != (uint32)-1 ? CurOffhand->Get() : nullptr;
+                auto OffhandActor = ReadOffhandWeapon(Offhand, CurOffhandOff);
                 static auto PairedOffset = NativeCW->GetOffset("PairedWeapon");
                 static auto DualWieldClass = FindClass("FortWeaponRanged_DualWieldable");
                 if (OffhandActor && OffhandActor != NativeCW && PairedOffset != (uint32)-1 && OffhandActor->IsA((UClass*)DualWieldClass))
@@ -1607,8 +1674,7 @@ void AFortPlayerControllerAthena::ServerExecuteInventoryItem_(UObject* Context, 
             {
                 auto Role = *(uint8*)(__int64(NativeCW) + RoleOff);
                 auto Paired = (TWeakObjectPtr<AActor>*)(__int64(NativeCW) + PairedOff);
-                auto OffhandWeapon = OffhandOff != (uint32)-1 ? (TWeakObjectPtr<AActor>*)(__int64(Offhand) + OffhandOff) : nullptr;
-                BORON_LOG("[Boron][DualWield] %s role=%d paired=%p cls=%p offhandComp=%p added=%d offhandWeapon=%p\n", NativeCW->Class->Name.ToString().c_str(), Role, (void*)Paired->Get(), (void*)OffhandClass, (void*)Offhand, bAdded, OffhandWeapon ? (void*)OffhandWeapon->Get() : nullptr);
+                BORON_LOG("[Boron][DualWield] %s role=%d paired=%p cls=%p offhandComp=%p added=%d offhandWeapon=%p\n", NativeCW->Class->Name.ToString().c_str(), Role, (void*)Paired->Get(), (void*)OffhandClass, (void*)Offhand, bAdded, (void*)ReadOffhandWeapon(Offhand, OffhandOff));
             }
         }
 
@@ -2921,6 +2987,9 @@ void AFortPlayerControllerAthena::ClientOnPawnDied(AFortPlayerControllerAthena* 
             }
             else if (auto Weapon = DeathReport.DamageCauser ? DeathReport.DamageCauser->Cast<AFortWeapon>() : nullptr)
                 DamageCauser = Weapon;
+            if (Offsets::Is3400())
+                BORON_LOG("[Boron][Death] RemoveFromAlivePlayers=%d playersLeft before=%d\n", (int)(RemoveFromAlivePlayers_ != 0), (int)GameState->PlayersLeft);
+
             if (RemoveFromAlivePlayers_)
             {
                 ((void (*)(AFortGameMode*, AFortPlayerControllerAthena*, AFortPlayerStateAthena*, AFortPlayerPawnAthena*, UFortItemDefinition*, uint8, char))RemoveFromAlivePlayers_)(
@@ -5451,6 +5520,9 @@ void AFortPlayerControllerAthena::EnterAircraft(UObject* Object, AActor* Aircraf
 
         for (auto& Guid : GuidsToRemove)
             PlayerController->WorldInventory->Remove(Guid);
+
+        if (Offsets::Is3400())
+            BORON_LOG("[Boron][Aircraft] EnterAircraft cleared %d warmup items\n", (int)GuidsToRemove.size());
     }
 
     return EnterAircraftOG(Object, Aircraft);

@@ -389,7 +389,7 @@ namespace SDK
             if (Crypto.bRor3Scheme)
             {
                 auto Stored = *(const uint64_t*)((const uint8_t*)this + 0x28);
-                return (const UField*)((Stored >> 47) == 0 ? Stored : DecryptFieldPtr3(Stored));
+                return (const UField*)((Stored >> 47) == 0 ? Stored : Crypto.bRotSubPointers ? (uint64_t)ReadFieldPtr(this, 0x28) : DecryptFieldPtr3(Stored));
             }
 
             if (Offsets::Is3300() && !Offsets::Is3310())
@@ -491,7 +491,7 @@ namespace SDK
                 }
             }
 
-            if (Offsets::FortniteCL == 40567068)
+            if (Offsets::FortniteCL == 40567068 || Offsets::FortniteCL == 40965447)
             {
                 static bool bProbed = false;
                 static bool bDecode = false;
@@ -865,7 +865,7 @@ namespace SDK
         class UObject* GetItemObject() const
         {
             auto Stored = *(uint64_t*)(Bytes + Offsets::ObjectItemObject);
-            if (Crypto.bRor3Scheme)
+            if (Crypto.bRor3Scheme && !Crypto.bRotSubPointers)
                 return Stored ? (class UObject*)(Stored ^ Crypto.ObjectXor) : nullptr;
 
             return (class UObject*)(Offsets::bEncryptedObjectArray ? DecryptPointer(Stored, Crypto.ObjectRotate, Crypto.ObjectSubtract) : Stored);
@@ -930,7 +930,7 @@ namespace SDK
                 return nullptr;
 
             auto StoredChunks = *(const uint64_t*)((const uint8_t*)this + Offsets::ObjArrayObjects);
-            auto Chunks = Crypto.bRor3Scheme ? (uint8_t**)(~StoredChunks ^ Crypto.ObjectsNotXor) : (uint8_t**)DecryptPointer(StoredChunks, Crypto.ObjectsRotate, Crypto.ObjectsSubtract);
+            auto Chunks = Crypto.bRor3Scheme && !Crypto.bRotSubPointers ? (uint8_t**)(~StoredChunks ^ Crypto.ObjectsNotXor) : (uint8_t**)DecryptPointer(StoredChunks, Crypto.ObjectsRotate, Crypto.ObjectsSubtract);
             if (!Chunks || !Chunks[ChunkIndex])
                 return nullptr;
 
@@ -1206,7 +1206,7 @@ namespace SDK
             if (!this)
                 return -1;
 
-            if (Offsets::FortniteCL == 40567068)
+            if (Offsets::FortniteCL == 40567068 || Offsets::FortniteCL == 40965447)
             {
                 static bool bProbed = false;
                 if (!bProbed)

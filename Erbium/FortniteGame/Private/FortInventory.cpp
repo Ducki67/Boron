@@ -233,7 +233,7 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
 
         auto& CH6Rep = this->Inventory.ReplicatedEntries.Add(CH6Item->ItemEntry, FFortItemEntry::Size());
         if (Offsets::FortniteCL == 39768313 || Offsets::IsItemShape34())
-            ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + (Offsets::FortniteCL == 41753727 ? 0x4371F38 : Offsets::FortniteCL == 41588354 ? 0x4A8A8BC : Offsets::FortniteCL == 40567068 ? 0x3E60A14 : Offsets::FortniteCL == 40085084 ? 0x43DA988 : 0x3B1BA38)))(&CH6Rep, &CH6Item->ItemEntry);
+            ((FFortItemEntry * (*)(FFortItemEntry*, const FFortItemEntry*))(Memcury::PE::GetModuleBase() + (Offsets::FortniteCL == 41753727 ? 0x4371F38 : Offsets::FortniteCL == 41588354 ? 0x4A8A8BC : Offsets::FortniteCL == 40965447 ? 0x3B927BC : Offsets::FortniteCL == 40567068 ? 0x3E60A14 : Offsets::FortniteCL == 40085084 ? 0x43DA988 : 0x3B1BA38)))(&CH6Rep, &CH6Item->ItemEntry);
         this->Inventory.ItemInstances.Add(CH6Item);
 
         if (updateInventory)
@@ -248,7 +248,7 @@ UFortWorldItem* AFortInventory::GiveItem(const UFortItemDefinition* Def, int Cou
         if (OnItemInstanceAddedVft)
             ((bool (*)(const UFortWorldItem*, const IInterface*))CH6Item->Vft[OnItemInstanceAddedVft])(CH6Item, Owner->GetInterface(IFortInventoryOwnerInterface::StaticClass()));
 
-        if (Offsets::IsSeason34() && Def->HasDataList())
+        if (Offsets::IsItemShape34() && Def->HasDataList())
         {
             static auto LinkStruct = (const UStruct*)FindStruct("FortItemComponentData_ItemLinking");
             for (auto& ItemData : Def->DataList)
@@ -1101,8 +1101,21 @@ bool RemoveInventoryItem(IInterface* Interface, FGuid& ItemGuid, int Count, bool
     if (GameRuleConfig::bInfiniteAmmo)
         return true;
 
-    static auto InterfaceOffset = FindClass("FortPlayerController")->GetSuper()->GetPropertiesSize() + (VersionInfo.EngineVersion >= 4.27 ? 16 : 8);
+    static auto InterfaceOffset = []() -> __int64
+    {
+        if (Offsets::Is3400())
+        {
+            auto DefaultPC = AFortPlayerControllerAthena::GetDefaultObj();
+            if (auto DefaultInterface = DefaultPC ? DefaultPC->GetInterface(IFortInventoryOwnerInterface::StaticClass()) : nullptr)
+                return __int64(DefaultInterface) - __int64(DefaultPC);
+        }
+        return FindClass("FortPlayerController")->GetSuper()->GetPropertiesSize() + (VersionInfo.EngineVersion >= 4.27 ? 16 : 8);
+    }();
     auto PlayerController = (AFortPlayerControllerAthena*)(__int64(Interface) - InterfaceOffset);
+
+    static int RemoveLogs = 0;
+    if (RemoveLogs++ < 25)
+        BORON_LOG("[Boron][RemoveItem] offset=0x%llX pc=%p count=%d force=%d infinite=%d\n", (unsigned long long)InterfaceOffset, (void*)PlayerController, Count, (int)bForceRemoval, (int)GameRuleConfig::bInfiniteAmmo);
 
     if (PlayerController->bInfiniteAmmo)
         return true;

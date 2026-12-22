@@ -2645,7 +2645,8 @@ void AFortGameMode::FinishWorldInitialization(AFortGameMode* _this, AActor* Worl
         };
 
         for (auto Command : StreamingBudgetLate)
-            UKismetSystemLibrary::ExecuteConsoleCommand(UWorld::GetWorld(), FString(Command), nullptr);
+            if (!Offsets::Is3400() || !wcsstr(Command, L"LogGameFeatures"))
+                UKismetSystemLibrary::ExecuteConsoleCommand(UWorld::GetWorld(), FString(Command), nullptr);
 
         BORON_LOG("[Boron][Streaming] re-applied %d cvars at FinishWorldInitialization (world=%p)\n",
                (int)(sizeof(StreamingBudgetLate) / sizeof(StreamingBudgetLate[0])), (void*)UWorld::GetWorld());

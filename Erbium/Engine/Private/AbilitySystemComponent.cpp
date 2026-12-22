@@ -88,6 +88,10 @@ void UAbilitySystemComponent::InternalServerTryActivateAbility(UAbilitySystemCom
 
     if (!bActivated)
     {
+        static int FailLogs = 0;
+        if (FailLogs++ < 40)
+            BORON_LOG("[Boron][Abilities] activate failed: %s\n", Spec->Ability ? ((UObject*)Spec->Ability)->Name.ToString().c_str() : "null");
+
         AbilitySystemComponent->ClientActivateAbilityFailed(Handle, PredictionKey->Current);
         Spec->InputPressed = false;
         AbilitySystemComponent->ActivatableAbilities.MarkItemDirty(*Spec);

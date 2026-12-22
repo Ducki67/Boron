@@ -680,6 +680,20 @@ void Main()
                     ((void (*)(void*, FString*, uint8_t, void*))(Base + GFSChangeState))(GFS, &PluginURL, 3, PluginDone);
                 }
 
+                if (Offsets::FortniteCL == 40567068 || Offsets::FortniteCL == 40965447)
+                {
+                    for (auto Plugin : { L"MovementModeExtensionHelpers", L"TacticalSprintGame", L"ClamberingContent", L"Sliding", L"SlideImpulse" })
+                    {
+                        struct alignas(16) { const wchar_t* Ptr; int32_t Len; } View{ Plugin, (int32_t)wcslen(Plugin) };
+                        alignas(16) FString PluginURL;
+                        bool bResolved = ((bool (*)(void*, void*, FString*))(Base + Offsets::Cl3300(0x19F88A4)))(GFS, &View, &PluginURL);
+                        alignas(16) uint8_t PluginDone[0x10] = {};
+                        if (bResolved)
+                            ((void (*)(void*, FString*, uint8_t, void*))(Base + GFSChangeState))(GFS, &PluginURL, 3, PluginDone);
+                        BORON_LOG("[Boron][MoveGFP] %ls resolved=%d requested=%d\n", Plugin, (int)bResolved, (int)bResolved);
+                    }
+                }
+
                 if (Offsets::FortniteCL == 39082670)
                 {
                     alignas(16) FString SourForkURL = L"file:../../../FortniteGame/Plugins/GameFeatures/SourFork/SourFork.uplugin";

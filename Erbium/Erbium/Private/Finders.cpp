@@ -1390,6 +1390,9 @@ uint64_t FindFinishedTargetSpline()
 
 uint64_t FindPickTeam()
 {
+    if (Offsets::Is3400() && Offsets::Cl3300(0x947C000))
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x947C000);
+
     static uint64_t PickTeam = 0;
     static bool bInitialized = false;
 
@@ -1426,6 +1429,9 @@ uint64_t FindPickTeam()
 
 uint64_t FindCantBuild()
 {
+    if (Offsets::Is3400() && Offsets::Cl3300(0x9DEFF08))
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x9DEFF08);
+
     static uint64_t CantBuild = 0;
     static bool bInitialized = false;
 
@@ -1649,6 +1655,9 @@ uint64_t FindEncryptionPatch()
 
 uint64_t FindRemoveInventoryItem()
 {
+    if (Offsets::Is3400() && Offsets::Cl3300(0xA600B9C))
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0xA600B9C);
+
     static uint64_t RemoveInventoryItem = 0;
     static bool bInitialized = false;
 
@@ -1946,6 +1955,9 @@ uint64 FindGameSessionPatch()
 
 uint64 FindRemoveFromAlivePlayers()
 {
+    if (Offsets::Is3400() && Offsets::Cl3300(0x947E3CC))
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x947E3CC);
+
     static uint64 RemoveFromAlivePlayers = 0;
     static bool bInitialized = false;
 
@@ -2505,6 +2517,9 @@ uint64 FindFlushDormancy()
 
 uint64_t FindEnterAircraft()
 {
+    if (Offsets::Is3400() && Offsets::Cl3300(0x996ACE0))
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x996ACE0);
+
     static uint64_t EnterAircraft = 0;
     static bool bInitialized = false;
 
@@ -3424,6 +3439,9 @@ uint64_t FindSetPickupTarget()
 
 uint64 FindInitializePlayerGameplayAbilities()
 {
+    if (Offsets::Is3400() && Offsets::Cl3300(0x9DE19B8))
+        return Memcury::PE::GetModuleBase() + Offsets::Cl3300(0x9DE19B8);
+
     auto sRef = Memcury::Scanner::FindStringRef(L"InitializePlayerGameplayAbilities with invalid PlayerStateOrProxy!", false, 0, VersionInfo.FortniteVersion >= 19, false);
 
     if (!sRef.IsValid())
