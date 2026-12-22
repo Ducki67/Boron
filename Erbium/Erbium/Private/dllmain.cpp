@@ -820,6 +820,9 @@ void Main()
     GUI::RunOnGameThread([] { DumpIfNeeded(); });
 
 
+    if (Offsets::IsItemShape34())
+        bDeferOpen = true;
+
     if (!bDeferOpen)
         UKismetSystemLibrary::ExecuteConsoleCommand(UWorld::GetWorld(), FString(terrainOpen), nullptr);
 

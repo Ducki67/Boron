@@ -647,10 +647,28 @@ void AFortInventory::Remove(FGuid Guid)
                    EntryDef ? EntryDef->Name.ToString().c_str() : "<entry missing>");
     }
 
+    FGuid LinkedGuid{};
+    bool bRemoveLinked = false;
+    if (Offsets::IsItemShape34() && Instance && EntryDef && !CH6LinkedDefs.contains(EntryDef))
+    {
+        static UObject* LinkCache = nullptr;
+        if (auto LinkData = (FGuid*)CH6Component(&Instance->ItemEntry, "FortItemComponentData_ItemLinkingRuntime", &LinkCache))
+        {
+            LinkedGuid = *LinkData;
+            bRemoveLinked = !(LinkedGuid == Guid);
+        }
+    }
+
     if (ItemEntryIdx != -1)
         Inventory.ReplicatedEntries.Remove(ItemEntryIdx, FFortItemEntry::Size());
     if (ItemInstanceIdx != -1)
         Inventory.ItemInstances.Remove(ItemInstanceIdx);
+
+    if (bRemoveLinked && Inventory.ItemInstances.Search([&](UFortWorldItem* entry) { return entry->ItemEntry.ItemGuid == LinkedGuid; }))
+    {
+        BORON_LOG("[Boron][CH6Link] removing linked item with %s\n", EntryDef->Name.ToString().c_str());
+        Remove(LinkedGuid);
+    }
 
     auto PlayerController = (AFortPlayerControllerAthena*)Owner;
     if (VersionInfo.FortniteVersion < 3 && ItemEntryIdx != -1)
@@ -1415,12 +1433,12 @@ void AFortInventory::PostLoadHook()
         }
     }
 
-    if (!SetOwningInventory && (Offsets::FortniteCL == 38202817 || Offsets::Is3300() || Offsets::FortniteCL == 39768313))
+    if (!SetOwningInventory && !Offsets::Is3400() && (Offsets::FortniteCL == 38202817 || Offsets::Is3300() || Offsets::FortniteCL == 39768313))
     {
         Hooking::Hook<UFortWorldItem>(uint32(0xC4), SetLoadedAmmoCH5);
         Hooking::Hook<UFortWorldItem>(uint32(0xC5), SetPhantomReserveAmmoCH5);
     }
-    else if (!SetOwningInventory && Offsets::IsSeason34())
+    else if (!SetOwningInventory && Offsets::IsItemShape34())
     {
         Hooking::Hook<UFortWorldItem>(uint32(0xC1), SetLoadedAmmoCH5);
         Hooking::Hook<UFortWorldItem>(uint32(0xC2), SetPhantomReserveAmmoCH5);
