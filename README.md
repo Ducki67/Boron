@@ -207,6 +207,9 @@ Currently the only versions that are "supported" are below:
 | v33.11 | Chapter 6 Season 1 | Supported (new) | In game |
 | v33.20 | Chapter 6 Season 1 | Supported (CL1, new) | In game |
 | v33.30 | Chapter 6 Season 1 | Supported should work bette now | **6% Done** |
+| v34.00 | Chapter 6 Season 2 | Supported (CL1) | In game, looting, harvesting, doors and ammo work |
+| v34.10 | Chapter 6 Season 2 | Supported (new) | In game, sprint, mantle and Pump & Dump work. Season items still missing. Needs the `GFP_CreativeRoot` install tag or sprint + mantle break |
+| v34.20 | Chapter 6 Season 2 | In testing | Not tested in game yet |
 | v34.30 | Chapter 6 Season 2 | Supported (BR, OG mode, Reload with Slurp Rush map) | BR, OG mode, Reload (Slurp Rush), door bash work |
 | v34.40 | Chapter 6 Season 2 | Supported (BR + OG mode work) | **~20% Done** - BR, OG mode + OG loot, Pump & Dump work. Still broken: Kneecapper, Mortal Kombat items, sticky grenade launcher |
 
